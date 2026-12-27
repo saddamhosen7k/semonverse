@@ -1,4 +1,4 @@
-name: AnimalVerse UI Smoke Test
+name: SemonVerse Mode & Production QA
 
 on:
   push:
@@ -34,6 +34,8 @@ jobs:
             assert rule in s, f'Missing change-approval safeguard: {rule}'
           for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU addresses MIRA as “মা” or “আম্মু”','VIKARI BHAI is not PIKU’s father']:
             assert rule in s, f'Missing production quality guardrail: {rule}'
+          for rule in ['LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','flag it for human review','never auto-rewrite or silently truncate','LIP-SYNC & EDITS']:
+            assert rule in s, f'Missing Bengali dialogue/timing production guardrail: {rule}'
           print('Character Manager governance: PASS — read-only UI, approval safeguards and canonical library policy verified')
           print('AI prompt guardrails: PASS — photorealistic human-only style, no text/watermarks and instrumental-only audio policy verified')
           scripts=re.findall(r'<script\b[^>]*>([\s\S]*?)</script>',s,re.I)
@@ -161,6 +163,7 @@ jobs:
             if(!sceneCommandClip.includes('may remain visible')||!sceneCommandClip.includes('not depict it as missing')) throw new Error('Prop-state semantics were changed incorrectly');
             if(sceneCommandClip.includes('ZARA addresses')||sceneCommandClip.includes('natural Bangladesh Bengali')) throw new Error('Unrelated family or language rule leaked into a generic story');
             for(const required of ['Never request, require or wait for an uploaded image','Do not specify or force a generation mode','BANGLA-FIRST SPOKEN LANGUAGE LOCK','clear standard Bangladeshi Bengali accent','ON-SCREEN TEXT CONTROL','PROMPT CLEANLINESS']) if(!sceneCommandClip.includes(required)) throw new Error('Episode standalone Bengali-first video command missing rule: '+required);
+            for(const required of ['LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','explicit per-line time ranges','never auto-rewrite or silently truncate','LIP-SYNC & EDITS','VIKARI BHAI: সবাই কেমন আছো?']) if(!sceneCommandClip.includes(required)) throw new Error('Episode Bengali dialogue timing / exact text contract missing: '+required);
             for(const forbidden of ['IMAGE-TO-VIDEO ONLY','MANDATORY STARTING IMAGE INPUT','first video frame must visually match','animate that image, not replace it']) if(sceneCommandClip.includes(forbidden)) throw new Error('Episode video command contains obsolete image-reference requirement: '+forbidden);
             await page.evaluate(()=>document.querySelector('[id="copyImageCommand"]')?.click());
             const episodeImageCommandClip=await page.evaluate(()=>navigator.clipboard.readText());
@@ -364,6 +367,7 @@ jobs:
             if(!viralSceneCommandClip.includes('VIRAL SHORT')||!viralSceneCommandClip.includes('SCENE 01')||viralSceneCommandClip.includes('EPISODE HANDOFF')) throw new Error('Viral COPY COMMAND did not produce a standalone viral scene command');
             for(const required of ['CHAR-004 | ZAYAN VIKARI','PERMANENT VOICE ID: VOICE-007','ZAYAN VIKARI — স্থায়ী বাংলা সিনেমাটিক কণ্ঠ','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human son']) if(!viralSceneCommandClip.includes(required)) throw new Error('Viral COPY COMMAND did not resolve ZAYAN identity/voice lock: '+required);
             for(const required of ['Never request, require or wait for an uploaded image','Do not specify or force a generation mode','BANGLA-FIRST SPOKEN LANGUAGE LOCK','ON-SCREEN TEXT CONTROL','PROMPT CLEANLINESS','VIRAL SHORT MODE']) if(!viralSceneCommandClip.includes(required)) throw new Error('Viral standalone Bengali-first video command missing rule: '+required);
+            for(const required of ['LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','explicit per-line time ranges','never auto-rewrite or silently truncate','LIP-SYNC & EDITS']) if(!viralSceneCommandClip.includes(required)) throw new Error('Viral Bengali dialogue timing contract missing: '+required);
             for(const forbidden of ['IMAGE-TO-VIDEO ONLY','MANDATORY STARTING IMAGE INPUT','TEXT-TO-VIDEO ONLY','EPISODE MODE:']) if(viralSceneCommandClip.includes(forbidden)) throw new Error('Viral video command contains obsolete or contradictory mode/reference rule: '+forbidden);
             // Viral 45-second validation: exactly three 15-second scenes; reject one-scene shorts.
             const viral45Breakdown=[
