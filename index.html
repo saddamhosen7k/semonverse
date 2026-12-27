@@ -1057,11 +1057,13 @@ function storyBreakdownAudit(story,scenes){
  };
  const approvedDialogue=approvedDialogueSection.split(/\r?\n/).map(parseDialogueRecord).filter(Boolean);
  const sceneDialogue=(scenes||[]).flatMap(scene=>String(scene.dialogue||'').split(/\r?\n/).map(parseDialogueRecord).filter(Boolean));
+ const unmatchedSceneDialogue=sceneDialogue.slice();
  for(const line of approvedDialogue){
-  const matches=sceneDialogue.filter(candidate=>candidate.spoken===line.spoken&&(!line.identity||candidate.identity===line.identity)).length;
-  if(matches===0)failures.push('An approved EXACT DIALOGUE line is missing from the scene breakdown: '+line.spoken.slice(0,90));
-  else if(matches>1)failures.push('An approved EXACT DIALOGUE line appears more than once in the scene breakdown: '+line.spoken.slice(0,90));
+  const index=unmatchedSceneDialogue.findIndex(candidate=>candidate.spoken===line.spoken&&(!line.identity||candidate.identity===line.identity));
+  if(index<0)failures.push('An approved EXACT DIALOGUE line is missing from the scene breakdown: '+line.spoken.slice(0,90));
+  else unmatchedSceneDialogue.splice(index,1);
  }
+ for(const line of approvedDialogue)if(unmatchedSceneDialogue.some(candidate=>candidate.spoken===line.spoken&&(!line.identity||candidate.identity===line.identity)))failures.push('An approved EXACT DIALOGUE line appears more times in the scene breakdown than in the approved register: '+line.spoken.slice(0,90));
  const sentences=section.text.split(/(?<=[.!?।])\s+|\n+/).map(x=>normalizeStoryEvidence(x)).filter(x=>x.length>=12);
  const representedStory=allExcerpts.join('');
  for(const sentence of sentences)if(!representedStory.includes(sentence))failures.push('A COMPLETE STORY passage is missing or out of order across SOURCE STORY BEATS fields: '+sentence.slice(0,90));
