@@ -359,7 +359,7 @@ jobs:
             VOICE IDS: VOICE-001, VOICE-007
             LOCATION ID: LOC-001
             DURATION: exactly 15 seconds
-            SOURCE STORY BEATS: VIKARI BHAI and ZAYAN enter the village archive. They find a silver key on the oak desk.
+            SOURCE STORY BEATS: VIKARI BHAI and ZAYAN enter the village archive. They find a silver key on the oak desk. VIKARI BHAI says চাবিটা পেলাম!
             CHARACTER LOG: VIKARI BHAI and ZAYAN, same approved identities; ZAYAN wears his permanent royal-sapphire-blue prince outfit, tailored age-appropriately for a 12-year-old child.
             START STATE: VIKARI BHAI and ZAYAN stand beside the oak desk; the silver key rests on the desk.
             ACTION: VIKARI BHAI and ZAYAN find a silver key on the oak desk.
