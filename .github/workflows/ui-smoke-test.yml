@@ -263,16 +263,16 @@ assert "String(x.id||'')!=='CHAR-010'" in s and "String(x.name||'').trim().toUpp
               const chars=e.characters||[],voices=e.voices||[];
               const piku=chars.find(c=>c.id==='CHAR-009'),sheru=chars.find(c=>c.id==='CHAR-001');
               const zubi=chars.find(c=>c.id==='CHAR-003');
-              const invalid=window.__animalVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: বাবা, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
-              const valid=window.__animalVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: শেরু ভাই, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
-              const familyValid=window.__animalVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-003 | VOICE-003 | ZUHI: বাবা, আমি এসেছি!'}, {characters:[zubi,sheru],voices});
+              const invalid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: বাবা, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
+              const valid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: শেরু ভাই, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
+              const familyValid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-003 | VOICE-003 | ZUHI: বাবা, আমি এসেছি!'}, {characters:[zubi,sheru],voices});
               return {invalid:invalid.blocking,valid:valid.blocking,familyValid:familyValid.blocking};
             });
             if(!relationshipAudit.invalid.some(x=>x.includes('must not address VIKARI BHAI'))) throw new Error('Relationship audit failed to block PIKU calling VIKARI BHAI “বাবা”');
             if(relationshipAudit.valid.length||relationshipAudit.familyValid.length) throw new Error('Relationship audit incorrectly blocked an approved “শেরু ভাই” or ZUHI-to-SHERU “বাবা” address');
             console.log('PASS: CANON RELATIONSHIP AUDIT — blocks PIKU→SHERU parental address while preserving approved family address');
             const preflightAudit=await page.evaluate(story=>{
-              const h=window.__animalVerseTestHooks;
+              const h=window.__semonVerseTestHooks;
               const validStory=h.viralStoryReadiness(story);
               const incompleteStory=h.viralStoryReadiness('শুধু একটি অসম্পূর্ণ গল্পের ধারণা।');
               const guestScene={startState:'Guest Rabbit stands beside the oak desk; the silver key rests on it.',action:'The guest rabbit returns the silver key.',props:'One silver key.',expressions:'Careful and relieved.',dialogue:'GUEST-CHAR-S01-001 | GUEST-VOICE-S01-001 | Guest Rabbit: চাবিটা এখানে রাখছি।',camera:'Medium shot.',continuity:'Guest Rabbit ends beside the oak desk; the key rests on the desk.',characterLog:'GUEST-CHAR-S01-001 — Guest Rabbit, adult rabbit guest. GUEST-VOICE-S01-001 — clear Bangladesh Bengali female guest voice.',locationId:'LOC-001',guestCharacterIds:['GUEST-CHAR-S01-001'],guestVoiceIds:['GUEST-VOICE-S01-001']};
