@@ -27,7 +27,7 @@ jobs:
           approval_rules=['VIEW-ONLY','obtain explicit user approval','Keep permanent IDs','obtain explicit user approval','source-controlled canonical fields']
           for rule in approval_rules:
             assert rule in s, f'Missing change-approval safeguard: {rule}'
-          for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU RELATIONSHIP / ADDRESS LOCK','PIKU must not address ARBAZ MIRZA as “বাবা”']:
+          for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU must not address RAY VIKARI','PIKU must not address RAY VIKARI as “বাবা”']:
             assert rule in s, f'Missing production quality guardrail: {rule}'
           print('Character Manager governance: PASS — read-only UI, approval safeguards and canonical library policy verified')
           print('AI prompt guardrails: PASS — photorealistic human-only style, no text/watermarks and instrumental-only audio policy verified')
@@ -149,13 +149,13 @@ jobs:
             await page.waitForFunction(()=>document.querySelector('#storyView')?.classList.contains('active'));
             await page.locator('#storyView details.workbox').first().evaluate(e=>{e.open=true});
             // Exercise actual permanent Character / Voice / Location lock resolution using the normal UI flow.
-            const lockedStory='STORY TITLE: Sheru Greets the Village\nCAST: ARBAZ MIRZA (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: NONE.\nCOMPLETE STORY: ARBAZ MIRZA walks along the village path and greets the camera. He says সবাই কেমন আছো?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | ARBAZ MIRZA: সবাই কেমন আছো?\n';
+            const lockedStory='STORY TITLE: Sheru Greets the Village\nCAST: RAY VIKARI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: NONE.\nCOMPLETE STORY: RAY VIKARI walks along the village path and greets the camera. He says সবাই কেমন আছো?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | RAY VIKARI: সবাই কেমন আছো?\n';
             await page.locator('#clearStory').evaluate(el=>el.click());
             await page.evaluate(t=>navigator.clipboard.writeText(t),lockedStory);
             await page.locator('#pasteStory').evaluate(el=>el.click());
             await page.waitForFunction(t=>document.querySelector('#storyInput').value===t,lockedStory);
             await page.locator('#approveStory').click();
-            const lockedBreakdown='SCENE 01 — Sheru greets the village\nCHARACTER IDS: CHAR-001\nVOICE IDS: VOICE-001\nLOCATION ID: LOC-001\nDURATION: exactly 15 seconds\nSOURCE STORY BEATS: ARBAZ MIRZA walks along the village path and greets the camera.\nCHARACTER LOG: CHAR-001 ARBAZ MIRZA; preserve approved permanent identity and outfit.\nSTART STATE: ARBAZ MIRZA stands on the village path; the silver key remains on the oak desk.\nACTION: ARBAZ MIRZA walks along the village path and greets the camera.\nPROPS: NONE.\nEXPRESSIONS: Warm, confident greeting.\nDIALOGUE: CHAR-001 | VOICE-001 | ARBAZ MIRZA: সবাই কেমন আছো?\nCAMERA: Medium tracking shot, eye-level.\nCONTINUITY: Keep ARBAZ MIRZA identity, permanent outfit and village geography unchanged.';
+            const lockedBreakdown='SCENE 01 — Sheru greets the village\nCHARACTER IDS: CHAR-001\nVOICE IDS: VOICE-001\nLOCATION ID: LOC-001\nDURATION: exactly 15 seconds\nSOURCE STORY BEATS: RAY VIKARI walks along the village path and greets the camera.\nCHARACTER LOG: CHAR-001 RAY VIKARI; preserve approved permanent identity and outfit.\nSTART STATE: RAY VIKARI stands on the village path; the silver key remains on the oak desk.\nACTION: RAY VIKARI walks along the village path and greets the camera.\nPROPS: NONE.\nEXPRESSIONS: Warm, confident greeting.\nDIALOGUE: CHAR-001 | VOICE-001 | RAY VIKARI: সবাই কেমন আছো?\nCAMERA: Medium tracking shot, eye-level.\nCONTINUITY: Keep RAY VIKARI identity, permanent outfit and village geography unchanged.';
             await page.locator('#breakdownBox').evaluate(e=>{e.open=false});
             await page.locator('#breakdownBox summary').click();
             await page.locator('#storyView details.workbox').first().evaluate(e=>{e.open=true});
@@ -172,7 +172,7 @@ jobs:
             await page.waitForFunction(()=>getComputedStyle(document.querySelector('#copyVideoCommand')).display!=='none' && document.querySelector('#copyVideoCommand').getClientRects().length>0);
             await page.evaluate(()=>document.querySelector('[id="copyVideoCommand"]')?.click());
             const lockedSceneCommand=await page.evaluate(()=>navigator.clipboard.readText());
-            for(const required of ['CHAR-001','ARBAZ MIRZA','PERMANENT OUTFIT','VOICE-001','LOC-001','Sunvale Valley — Main Village','9:16','15 SECONDS','ARBAZ MIRZA: সবাই কেমন আছো?']) {
+            for(const required of ['CHAR-001','RAY VIKARI','PERMANENT OUTFIT','VOICE-001','LOC-001','Sunvale Valley — Main Village','9:16','15 SECONDS','RAY VIKARI: সবাই কেমন আছো?']) {
               if(!lockedSceneCommand.includes(required)) throw new Error('Episode scene command lost permanent lock or scene field: '+required);
             }
             if(lockedSceneCommand.includes('No permanent core character was resolved')||lockedSceneCommand.includes('LOCATION ID NOT RESOLVED')) throw new Error('Episode scene command failed to resolve canonical identity or location locks');
@@ -247,7 +247,7 @@ jobs:
               const familyValid=window.__animalVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-003 | VOICE-003 | ZUHI: বাবা, আমি এসেছি!'}, {characters:[zubi,sheru],voices});
               return {invalid:invalid.blocking,valid:valid.blocking,familyValid:familyValid.blocking};
             });
-            if(!relationshipAudit.invalid.some(x=>x.includes('must not address ARBAZ MIRZA'))) throw new Error('Relationship audit failed to block PIKU calling ARBAZ MIRZA “বাবা”');
+            if(!relationshipAudit.invalid.some(x=>x.includes('must not address RAY VIKARI'))) throw new Error('Relationship audit failed to block PIKU calling RAY VIKARI “বাবা”');
             if(relationshipAudit.valid.length||relationshipAudit.familyValid.length) throw new Error('Relationship audit incorrectly blocked an approved “শেরু ভাই” or ZUHI-to-SHERU “বাবা” address');
             console.log('PASS: CANON RELATIONSHIP AUDIT — blocks PIKU→SHERU parental address while preserving approved family address');
             const preflightAudit=await page.evaluate(story=>{
@@ -284,7 +284,7 @@ jobs:
             // scene build, scene command and final video-prompt clipboard.
             await page.evaluate(t=>navigator.clipboard.writeText(t),approvedStory);
             await page.locator('#pasteStory').evaluate(el=>el.click());
-            const approvedViralStory='STORY TITLE: The Silver Key Surprise\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 30 seconds — two scenes.\nCAST: ARBAZ MIRZA (CHAR-001 / VOICE-001), ZAYAN (CHAR-007 / VOICE-007).\nLOCATION: LOC-001 — Sunvale Valley archive.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: ARBAZ MIRZA and ZAYAN enter the village archive. They find a silver key on the oak desk. ARBAZ MIRZA says চাবিটা পেলাম! They return the silver key to the oak desk and smile.\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | ARBAZ MIRZA: চাবিটা পেলাম!\nBEAT CHECK: Hook — they enter; Escalation — find the key; Twist — the key is misplaced; Payoff — they return it and smile.\nSTORY COMPLETENESS CHECK: PASS — all actions, prop states and dialogue are explicit.';
+            const approvedViralStory='STORY TITLE: The Silver Key Surprise\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 30 seconds — two scenes.\nCAST: RAY VIKARI (CHAR-001 / VOICE-001), ZAYAN (CHAR-007 / VOICE-007).\nLOCATION: LOC-001 — Sunvale Valley archive.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: RAY VIKARI and ZAYAN enter the village archive. They find a silver key on the oak desk. RAY VIKARI says চাবিটা পেলাম! They return the silver key to the oak desk and smile.\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | RAY VIKARI: চাবিটা পেলাম!\nBEAT CHECK: Hook — they enter; Escalation — find the key; Twist — the key is misplaced; Payoff — they return it and smile.\nSTORY COMPLETENESS CHECK: PASS — all actions, prop states and dialogue are explicit.';
             await page.locator('#clearStory').evaluate(el=>el.click());
             await page.evaluate(t=>navigator.clipboard.writeText(t),approvedViralStory);
             await page.locator('#pasteStory').evaluate(el=>el.click());
@@ -305,29 +305,29 @@ jobs:
             VOICE IDS: VOICE-001, VOICE-007
             LOCATION ID: LOC-001
             DURATION: exactly 15 seconds
-            SOURCE STORY BEATS: ARBAZ MIRZA and ZAYAN enter the village archive. They find a silver key on the oak desk.
-            CHARACTER LOG: ARBAZ MIRZA and ZAYAN, same approved identities; ZAYAN wears his permanent royal-sapphire-blue prince outfit, tailored age-appropriately for a 12-year-old child.
-            START STATE: ARBAZ MIRZA and ZAYAN stand beside the oak desk; the silver key rests on the desk.
-            ACTION: ARBAZ MIRZA and ZAYAN find a silver key on the oak desk.
+            SOURCE STORY BEATS: RAY VIKARI and ZAYAN enter the village archive. They find a silver key on the oak desk.
+            CHARACTER LOG: RAY VIKARI and ZAYAN, same approved identities; ZAYAN wears his permanent royal-sapphire-blue prince outfit, tailored age-appropriately for a 12-year-old child.
+            START STATE: RAY VIKARI and ZAYAN stand beside the oak desk; the silver key rests on the desk.
+            ACTION: RAY VIKARI and ZAYAN find a silver key on the oak desk.
             PROPS: Silver key; oak desk.
             EXPRESSIONS: Curious and relieved.
-            DIALOGUE: CHAR-001 | VOICE-001 | ARBAZ MIRZA: চাবিটা পেলাম!
+            DIALOGUE: CHAR-001 | VOICE-001 | RAY VIKARI: চাবিটা পেলাম!
             CAMERA: Medium shot.
-            CONTINUITY: ARBAZ MIRZA holds the same silver key beside the oak desk; ZAYAN stands to his left.
+            CONTINUITY: RAY VIKARI holds the same silver key beside the oak desk; ZAYAN stands to his left.
             SCENE 02 — Return the key
             CHARACTER IDS: CHAR-001, CHAR-007
             VOICE IDS: VOICE-001, VOICE-007
             LOCATION ID: LOC-001
             DURATION: exactly 15 seconds
             SOURCE STORY BEATS: They return the silver key to the oak desk and smile.
-            CHARACTER LOG: ARBAZ MIRZA and ZAYAN, same approved identities; ZAYAN wears his permanent royal-sapphire-blue prince outfit, tailored age-appropriately for a 12-year-old child.
-            START STATE: ARBAZ MIRZA holds the same silver key beside the oak desk; ZAYAN stands to his left.
-            ACTION: ARBAZ MIRZA and ZAYAN return the silver key to the oak desk.
+            CHARACTER LOG: RAY VIKARI and ZAYAN, same approved identities; ZAYAN wears his permanent royal-sapphire-blue prince outfit, tailored age-appropriately for a 12-year-old child.
+            START STATE: RAY VIKARI holds the same silver key beside the oak desk; ZAYAN stands to his left.
+            ACTION: RAY VIKARI and ZAYAN return the silver key to the oak desk.
             PROPS: Same silver key; same oak desk.
             EXPRESSIONS: Calm and satisfied.
             DIALOGUE: NONE
             CAMERA: Close-up then medium shot.
-            CONTINUITY: Final frame: the same key rests on the oak desk; ARBAZ MIRZA and ZAYAN stand beside it.\n\nFINAL TIMELINE & RUNTIME VERIFICATION\nTIMELINE: 00:00–00:15 | 15 SECONDS\nTIMELINE: 00:15–00:30 | 15 SECONDS\nTOTAL SCENES: 2\nTOTAL RUNTIME: EXACTLY 30 SECONDS\nVERIFICATION: 2 × 15 seconds = 30 seconds.`;
+            CONTINUITY: Final frame: the same key rests on the oak desk; RAY VIKARI and ZAYAN stand beside it.\n\nFINAL TIMELINE & RUNTIME VERIFICATION\nTIMELINE: 00:00–00:15 | 15 SECONDS\nTIMELINE: 00:15–00:30 | 15 SECONDS\nTOTAL SCENES: 2\nTOTAL RUNTIME: EXACTLY 30 SECONDS\nVERIFICATION: 2 × 15 seconds = 30 seconds.`;
             await page.evaluate(t=>navigator.clipboard.writeText(t),viralBreakdown);
             await page.locator('#pasteBreakdown').click();
             await page.waitForFunction(()=>document.querySelector('#breakdownInput').value.includes('SCENE 01'));
@@ -345,19 +345,19 @@ jobs:
             // Viral 45-second validation: exactly three 15-second scenes; reject one-scene shorts.
             const viral45Breakdown=[
               'SCENE 01 — Viral 45s opening','CHARACTER IDS: CHAR-001','VOICE IDS: VOICE-001','LOCATION ID: LOC-001',
-              'DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: ARBAZ MIRZA enters the village square.','CHARACTER LOG: CHAR-001 ARBAZ MIRZA; approved permanent identity and outfit.',
-              'START STATE: ARBAZ MIRZA stands at the edge of the village square; the oak desk is empty.','ACTION: ARBAZ MIRZA enters the village square.','PROPS: NONE.','EXPRESSIONS: Calm and alert.',
-              'DIALOGUE: NONE','CAMERA: Wide establishing shot.','CONTINUITY: ARBAZ MIRZA ends beside the village oak; the oak desk is empty.',
+              'DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: RAY VIKARI enters the village square.','CHARACTER LOG: CHAR-001 RAY VIKARI; approved permanent identity and outfit.',
+              'START STATE: RAY VIKARI stands at the edge of the village square; the oak desk is empty.','ACTION: RAY VIKARI enters the village square.','PROPS: NONE.','EXPRESSIONS: Calm and alert.',
+              'DIALOGUE: NONE','CAMERA: Wide establishing shot.','CONTINUITY: RAY VIKARI ends beside the village oak; the oak desk is empty.',
               'SCENE 02 — Viral 45s escalation','CHARACTER IDS: CHAR-001','VOICE IDS: VOICE-001','LOCATION ID: LOC-001',
-              'DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: notices a silver key on the oak desk, picks it up to inspect it,','CHARACTER LOG: CHAR-001 ARBAZ MIRZA; same approved identity and outfit.',
-              'START STATE: ARBAZ MIRZA ends beside the village oak; the oak desk is empty.','ACTION: ARBAZ MIRZA notices a silver key on the oak desk.','PROPS: One silver key and the oak desk.',
+              'DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: notices a silver key on the oak desk, picks it up to inspect it,','CHARACTER LOG: CHAR-001 RAY VIKARI; same approved identity and outfit.',
+              'START STATE: RAY VIKARI ends beside the village oak; the oak desk is empty.','ACTION: RAY VIKARI notices a silver key on the oak desk.','PROPS: One silver key and the oak desk.',
               'EXPRESSIONS: Curious and focused.','DIALOGUE: NONE','CAMERA: Medium close-up.',
-              'CONTINUITY: ARBAZ MIRZA holds the same silver key in his right hand beside the oak desk.',
+              'CONTINUITY: RAY VIKARI holds the same silver key in his right hand beside the oak desk.',
               'SCENE 03 — Viral 45s payoff','CHARACTER IDS: CHAR-001','VOICE IDS: VOICE-001','LOCATION ID: LOC-001',
-              'DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: carefully returns it. He smiles with relief.','CHARACTER LOG: CHAR-001 ARBAZ MIRZA; same approved identity and outfit.',
-              'START STATE: ARBAZ MIRZA holds the same silver key in his right hand beside the oak desk.','ACTION: ARBAZ MIRZA returns the key to the desk and smiles.','PROPS: The same silver key and oak desk.',
+              'DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: carefully returns it. He smiles with relief.','CHARACTER LOG: CHAR-001 RAY VIKARI; same approved identity and outfit.',
+              'START STATE: RAY VIKARI holds the same silver key in his right hand beside the oak desk.','ACTION: RAY VIKARI returns the key to the desk and smiles.','PROPS: The same silver key and oak desk.',
               'EXPRESSIONS: Relieved and satisfied.','DIALOGUE: NONE','CAMERA: Medium shot.',
-              'CONTINUITY: Final frame: the same key rests on the oak desk; ARBAZ MIRZA stands beside it.',
+              'CONTINUITY: Final frame: the same key rests on the oak desk; RAY VIKARI stands beside it.',
               'FINAL TIMELINE & RUNTIME VERIFICATION',
               'TIMELINE: 00:00–00:15 | 15 SECONDS','TIMELINE: 00:15–00:30 | 15 SECONDS','TIMELINE: 00:30–00:45 | 15 SECONDS',
               'TOTAL SCENES: 3','TOTAL RUNTIME: EXACTLY 45 SECONDS','VERIFICATION: 3 × 15 seconds = 45 seconds.'
@@ -368,7 +368,7 @@ jobs:
             await page.locator('#breakdownBox').evaluate(el=>{el.open=true});
             await page.locator('#clearBreakdown').click();
             
-            const approved45Story='STORY TITLE: The Village Key\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 45 seconds — three scenes preserve all story beats.\nCAST: ARBAZ MIRZA (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: ARBAZ MIRZA enters the village square, notices a silver key on the oak desk, picks it up to inspect it, then realizes it belongs on the desk and carefully returns it. He smiles with relief.\nEXACT DIALOGUE: NONE — SILENT STORY.\nBEAT CHECK: Hook — SHERU enters; Escalation — he notices and inspects the key; Twist — the key belongs on the desk; Payoff — he returns it and smiles.\nSTORY COMPLETENESS CHECK: PASS — actions, prop transfers and final reaction are fully defined.';
+            const approved45Story='STORY TITLE: The Village Key\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 45 seconds — three scenes preserve all story beats.\nCAST: RAY VIKARI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: RAY VIKARI enters the village square, notices a silver key on the oak desk, picks it up to inspect it, then realizes it belongs on the desk and carefully returns it. He smiles with relief.\nEXACT DIALOGUE: NONE — SILENT STORY.\nBEAT CHECK: Hook — SHERU enters; Escalation — he notices and inspects the key; Twist — the key belongs on the desk; Payoff — he returns it and smiles.\nSTORY COMPLETENESS CHECK: PASS — actions, prop transfers and final reaction are fully defined.';
             await page.locator('#clearStory').evaluate(el=>el.click());
             await page.evaluate(t=>navigator.clipboard.writeText(t),approved45Story);
             await page.locator('#pasteStory').evaluate(el=>el.click());
@@ -379,7 +379,7 @@ jobs:
             await page.waitForFunction(t=>document.querySelector('#breakdownInput').value===t,viral45Breakdown);
             await page.locator('#buildScenes').click();
             if(await page.locator('#sceneList .scene-item').count()!==3) throw new Error('Viral 45-second mode must build exactly three 15-second scenes');
-            const invalidViralShort='SCENE 01 — Too short\nDURATION: EXACTLY 15 SECONDS\nACTION: ARBAZ MIRZA stands still.';
+            const invalidViralShort='SCENE 01 — Too short\nDURATION: EXACTLY 15 SECONDS\nACTION: RAY VIKARI stands still.';
             await page.locator('#storyTab').click();
             await page.waitForFunction(()=>document.querySelector('#storyView')?.classList.contains('active'));
             await page.locator('#breakdownBox').evaluate(el=>{el.open=true});
@@ -452,7 +452,7 @@ jobs:
             await page.waitForFunction(()=>{
               const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');
               const e=d.episodes?.[0];
-              return e?.characters?.some(x=>x.id==='CHAR-001'&&x.name==='ARBAZ MIRZA') &&
+              return e?.characters?.some(x=>x.id==='CHAR-001'&&x.name==='RAY VIKARI') &&
                 e?.characters?.some(x=>x.id==='CUSTOM-CHAR-01') &&
                 e?.voices?.some(x=>x.id==='VOICE-001'&&x.name!=='OLD VOICE') &&
                 e?.voices?.some(x=>x.id==='CUSTOM-VOICE-01') &&
@@ -628,7 +628,7 @@ jobs:
             if(!(await popup.locator('body').innerText()).includes('Master')) throw new Error('Master Log did not open');
             const masterLogText=await popup.locator('body').innerText();
             if(!masterLogText.includes('MASTER LOCKS: READ ONLY · REFERENCE IMAGES: EDITABLE')) throw new Error('Master Log image editing notice missing');
-            if(!masterLogText.includes('ARBAZ MIRZA')||!masterLogText.includes('ZARA')||!masterLogText.includes('ZUHI')||masterLogText.includes('ZORO')) throw new Error('Master Log canonical family structure is incorrect');
+            if(!masterLogText.includes('RAY VIKARI')||!masterLogText.includes('ZARA')||!masterLogText.includes('ZUHI')||masterLogText.includes('ZORO')) throw new Error('Master Log canonical family structure is incorrect');
             const refInputs=popup.locator('[data-ref-upload]');
             if(await refInputs.count()!==9) throw new Error('Master Log must expose exactly nine permanent character reference upload controls; found '+await refInputs.count()+'; profile cards '+await popup.locator('.profile').count()+'; first card '+(await popup.locator('.profile').first().innerHTML()).slice(0,900));
             if(await popup.locator('[data-ref-preview]').count()!==9) throw new Error('Master Log must expose nine clickable character image previews');
@@ -693,7 +693,7 @@ jobs:
               const ids=a=>a.map(x=>x.id);
               return {e,chars:ids(e?.characters||[]),voices:ids(e?.voices||[]),locations:ids(e?.locations||[])};
             });
-            if(!canonical.chars.includes('CHAR-001')||canonical.e.characters.find(x=>x.id==='CHAR-001')?.name!=='ARBAZ MIRZA') throw new Error('Permanent Character master lock did not override a forged local profile');
+            if(!canonical.chars.includes('CHAR-001')||canonical.e.characters.find(x=>x.id==='CHAR-001')?.name!=='RAY VIKARI') throw new Error('Permanent Character master lock did not override a forged local profile');
             if(canonical.e.voices.find(x=>x.id==='VOICE-001')?.name==='FORGED VOICE') throw new Error('Permanent Voice master lock did not override a forged local profile');
             if(canonical.e.locations.find(x=>x.id==='LOC-001')?.name==='FORGED LOCATION') throw new Error('Permanent Location master lock did not override a forged local profile');
             if(new Set(canonical.chars).size!==canonical.chars.length||new Set(canonical.voices).size!==canonical.voices.length||new Set(canonical.locations).size!==canonical.locations.length) throw new Error('Canonical library contains duplicate profile IDs');
@@ -770,7 +770,7 @@ jobs:
             await qa.goto('http://127.0.0.1:4173/index.html');
             await qa.locator('#episodeSelect').selectOption('mode:episode');
              await qa.evaluate(()=>window.confirm=()=>true);
-             const qaStory='STORY TITLE: Sheru QA Story\nCAST: ARBAZ MIRZA (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: ARBAZ MIRZA walks along the approved village path and greets the camera. ARBAZ MIRZA says সবাই ভালো আছো? An unknown speaker asks এই কথাটি কার?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | ARBAZ MIRZA: সবাই ভালো আছো?\nUNKNOWN SPEAKER: এই কথাটি কার?';
+             const qaStory='STORY TITLE: Sheru QA Story\nCAST: RAY VIKARI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: RAY VIKARI walks along the approved village path and greets the camera. RAY VIKARI says সবাই ভালো আছো? An unknown speaker asks এই কথাটি কার?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | RAY VIKARI: সবাই ভালো আছো?\nUNKNOWN SPEAKER: এই কথাটি কার?';
              await qa.evaluate(t=>navigator.clipboard.writeText(t),qaStory);
              await qa.locator('#pasteStory').evaluate(el=>el.click());
              await qa.waitForFunction(t=>document.querySelector('#storyInput').value===t,qaStory);
@@ -782,24 +782,24 @@ jobs:
               'VOICE IDS: VOICE-001',
               'LOCATION ID: LOC-001',
               'DURATION: 99 seconds',
-               'SOURCE STORY BEATS: ARBAZ MIRZA walks along the approved village path and greets the camera.',
-              'CHARACTER LOG: CHAR-001 ARBAZ MIRZA — approved permanent identity and outfit.',
-              'START STATE: ARBAZ MIRZA stands on the approved village path; the silver key remains on the oak desk.',
-              'ACTION: ARBAZ MIRZA walks along the approved village path and greets the camera.',
+               'SOURCE STORY BEATS: RAY VIKARI walks along the approved village path and greets the camera.',
+              'CHARACTER LOG: CHAR-001 RAY VIKARI — approved permanent identity and outfit.',
+              'START STATE: RAY VIKARI stands on the approved village path; the silver key remains on the oak desk.',
+              'ACTION: RAY VIKARI walks along the approved village path and greets the camera.',
               'PROPS: A silver key remains visible on the oak desk and is not missing.',
-              'EXPRESSIONS: ARBAZ MIRZA looks calm and confident.',
-              'DIALOGUE: CHAR-001 | VOICE-001 | ARBAZ MIRZA: সবাই ভালো আছো?',
+              'EXPRESSIONS: RAY VIKARI looks calm and confident.',
+              'DIALOGUE: CHAR-001 | VOICE-001 | RAY VIKARI: সবাই ভালো আছো?',
               'CAMERA: Medium eye-level tracking shot.',
-              'CONTINUITY: ARBAZ MIRZA ends beside the oak desk; the silver key remains visible on the desk.',
+              'CONTINUITY: RAY VIKARI ends beside the oak desk; the silver key remains visible on the desk.',
               'SCENE 02 — Minimum Duration Edge Test',
               'CHARACTER IDS: CHAR-001',
               'VOICE IDS: NONE',
               'LOCATION ID: LOC-001',
               'DURATION: 1 second',
-               'SOURCE STORY BEATS: ARBAZ MIRZA says সবাই ভালো আছো?',
-              'CHARACTER LOG: CHAR-001 ARBAZ MIRZA — same approved permanent identity and outfit.',
-              'START STATE: ARBAZ MIRZA ends beside the oak desk; the silver key remains visible on the desk.',
-              'ACTION: ARBAZ MIRZA pauses beside the same village path.',
+               'SOURCE STORY BEATS: RAY VIKARI says সবাই ভালো আছো?',
+              'CHARACTER LOG: CHAR-001 RAY VIKARI — same approved permanent identity and outfit.',
+              'START STATE: RAY VIKARI ends beside the oak desk; the silver key remains visible on the desk.',
+              'ACTION: RAY VIKARI pauses beside the same village path.',
               'PROPS: NONE.',
               'EXPRESSIONS: Calm pause.',
               'DIALOGUE: NONE',
@@ -831,7 +831,7 @@ jobs:
             await qa.waitForFunction(()=>getComputedStyle(document.querySelector('#copyVideoCommand')).display!=='none' && document.querySelector('#copyVideoCommand').getClientRects().length>0);
             await qa.evaluate(()=>document.querySelector('[id="copyVideoCommand"]')?.click());
             const edgeCommand=await qa.evaluate(()=>navigator.clipboard.readText());
-            for(const required of ['CHAR-001 | ARBAZ MIRZA','VOICE-001','LOC-001','silver key','calm and confident','ARBAZ MIRZA: সবাই ভালো আছো?','DURATION: EXACTLY 15 SECONDS','TARGET 5,000 CHARACTERS','ABSOLUTE MAXIMUM 5,000 CHARACTERS']) if(!edgeCommand.includes(required)) throw new Error('Critical scene command field missing: '+required);
+            for(const required of ['CHAR-001 | RAY VIKARI','VOICE-001','LOC-001','silver key','calm and confident','RAY VIKARI: সবাই ভালো আছো?','DURATION: EXACTLY 15 SECONDS','TARGET 5,000 CHARACTERS','ABSOLUTE MAXIMUM 5,000 CHARACTERS']) if(!edgeCommand.includes(required)) throw new Error('Critical scene command field missing: '+required);
             console.log('PASS: CRITICAL SCENE PARSING — two scenes, ID locks, dialogue, props and expressions preserved; duration capped at 15s');
 
             // Unknown Character / Voice / Location IDs must be surfaced by preflight,
