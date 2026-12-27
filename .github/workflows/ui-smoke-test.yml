@@ -34,6 +34,7 @@ jobs:
             assert rule in s, f'Missing change-approval safeguard: {rule}'
           for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU addresses MIRA as “মা” or “আম্মু”','VIKARI BHAI is not PIKU’s father']:
             assert rule in s, f'Missing production quality guardrail: {rule}'
+          assert 'function dialogueTimingPlan(value)' in s and 'timing.estimatedEnd>12' in s and 'ESTIMATED PER-LINE DELIVERY WINDOWS' in s, 'Deterministic 12-second Bengali dialogue timing audit and prompt windows are missing'
           for rule in ['LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','flag it for human review','never auto-rewrite or silently truncate','LIP-SYNC & EDITS']:
             assert rule in s, f'Missing Bengali dialogue/timing production guardrail: {rule}'
           print('Character Manager governance: PASS — read-only UI, approval safeguards and canonical library policy verified')
@@ -198,7 +199,7 @@ jobs:
             await page.waitForFunction(()=>getComputedStyle(document.querySelector('#copyVideoCommand')).display!=='none' && document.querySelector('#copyVideoCommand').getClientRects().length>0);
             await page.evaluate(()=>document.querySelector('[id="copyVideoCommand"]')?.click());
             const lockedSceneCommand=await page.evaluate(()=>navigator.clipboard.readText());
-            for(const required of ['CHAR-001','VIKARI BHAI','PERMANENT OUTFIT','VOICE-001','LOC-001','Sunvale Valley — Main Village','9:16','15 SECONDS','সবাই কেমন আছো?','LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','LIP-SYNC & EDITS']) {
+            for(const required of ['CHAR-001','VIKARI BHAI','PERMANENT OUTFIT','VOICE-001','LOC-001','Sunvale Valley — Main Village','9:16','15 SECONDS','সবাই কেমন আছো?','LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','ESTIMATED PER-LINE DELIVERY WINDOWS','LINE 1 — VIKARI BHAI','Finish by 12.0s','LIP-SYNC & EDITS']) {
               if(!lockedSceneCommand.includes(required)) throw new Error('Episode scene command lost permanent lock or scene field: '+required);
             }
             if(lockedSceneCommand.includes('No permanent core character was resolved')||lockedSceneCommand.includes('LOCATION ID NOT RESOLVED')) throw new Error('Episode scene command failed to resolve canonical identity or location locks');
@@ -276,6 +277,24 @@ jobs:
             if(!relationshipAudit.invalid.some(x=>x.includes('must not address VIKARI BHAI'))) throw new Error('Relationship audit failed to block PIKU calling VIKARI BHAI “বাবা”');
             if(relationshipAudit.valid.length||relationshipAudit.familyValid.length) throw new Error('Relationship audit incorrectly blocked an approved “রে ভাই” or ZUHI-to-VIKARI BHAI “বাবা” address');
             console.log('PASS: CANON RELATIONSHIP AUDIT — blocks PIKU→VIKARI BHAI parental address while preserving approved family address');
+            const dialogueTimingAudit=await page.evaluate(()=>{
+              const h=window.__semonVerseTestHooks;
+              const d='CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই কেমন আছো?';
+              const shortPlan=h.dialogueTimingPlan(d);
+              const multiPlan=h.dialogueTimingPlan('CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই কেমন আছো?\nCHAR-001 | VOICE-001 | VIKARI BHAI: ভালো আছি, ধন্যবাদ।');
+              const e=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}').viralShorts?.[0]||{};
+              const sheru=(e.characters||[]).find(c=>c.id==='CHAR-001');
+              const voices=e.voices||[];
+              const longDialogue='CHAR-001 | VOICE-001 | VIKARI BHAI: '+Array(28).fill('বাংলা').join(' ');
+              const longPlan=h.dialogueTimingPlan(longDialogue);
+              const longAudit=h.bengaliDialogueAudit({dialogue:longDialogue},{characters:[sheru],voices});
+              return {shortPlan,multiPlan,longPlan,longBlocking:longAudit.blocking};
+            });
+            if(!dialogueTimingAudit.shortPlan.withinBudget||dialogueTimingAudit.shortPlan.estimatedEnd>12) throw new Error('Short Bengali dialogue should fit inside the 12-second speech window: '+JSON.stringify(dialogueTimingAudit.shortPlan));
+            if(dialogueTimingAudit.multiPlan.ranges.length!==2||dialogueTimingAudit.multiPlan.ranges[1].start<=dialogueTimingAudit.multiPlan.ranges[0].end) throw new Error('Per-speaker timing windows must be ordered and include a natural pause: '+JSON.stringify(dialogueTimingAudit.multiPlan));
+            if(dialogueTimingAudit.longPlan.withinBudget||!dialogueTimingAudit.longBlocking.some(x=>x.includes('beyond the 12.0s dialogue deadline'))) throw new Error('Overlong Bengali dialogue was not blocked before production: '+JSON.stringify(dialogueTimingAudit));
+            console.log('PASS: BENGALI DIALOGUE TIMING — per-line timing windows, natural turn pauses and over-12-second preflight block verified');
+
             const preflightAudit=await page.evaluate(story=>{
               const h=window.__semonVerseTestHooks;
               const validStory=h.viralStoryReadiness(story);
