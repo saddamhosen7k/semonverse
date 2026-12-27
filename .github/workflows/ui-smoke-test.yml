@@ -25,6 +25,7 @@ jobs:
           assert "const KEY='animalverseStudio_premium_v2',UI_KEY=KEY+'_ui';" in s, 'Workspace storage keys are missing; autosave would fail before writing data'
           assert 'function backupDownload(){try{syncEpisode();syncScene();' in s, 'JSON backup must remain downloadable even when browser storage is unavailable'
           assert "String(x.id||'')!=='CHAR-010'" in s and "String(x.name||'').trim().toUpperCase()!=='GABU'" in s, 'Obsolete CHAR-010 / retired GABU profile must be excluded from active libraries'
+          assert "Backup contains an invalid viral short" in s and "if(ids.has(x.id))x.id=uid();ids.add(x.id);" in s, 'Viral backup records must be validated and project IDs must be unique across modes'
           for required in ['CHATGPT-MANAGED CHARACTER LIBRARY','obtain explicit user approval','Browser-local episode copies must never override source-controlled canonical fields','MASTER LOCKS: READ ONLY · REFERENCE IMAGES: EDITABLE']:
             assert required in s, f'Missing Character Manager governance rule: {required}'
           approval_rules=['VIEW-ONLY','obtain explicit user approval','Keep permanent IDs','obtain explicit user approval','source-controlled canonical fields']
@@ -934,6 +935,21 @@ jobs:
             if(beforeInvalidBackup!==afterInvalidBackup) throw new Error('Malformed backup modified story, scene or mode data');
             if(errors.length) throw new Error('Browser JavaScript errors during critical edge tests: '+errors.join(' | '));
             console.log('PASS: INVALID BACKUP SAFETY — malformed JSON workspace rejected without changing saved data');
+
+            const beforeInvalidViral=await qa.evaluate(stableWorkspace);
+            await qa.locator('#backupFile').setInputFiles({name:'invalid-viral-short.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({episodes:[],viralShorts:[null]}))});
+            await qa.waitForFunction(()=>document.querySelector('#toast')?.innerText.includes('invalid viral short'));
+            await qa.waitForTimeout(400);
+            const afterInvalidViral=await qa.evaluate(stableWorkspace);
+            if(beforeInvalidViral!==afterInvalidViral) throw new Error('Invalid viral short backup modified saved workspace data');
+            console.log('PASS: INVALID VIRAL BACKUP SAFETY — malformed viral records rejected without changing saved data');
+
+            await qa.locator('#backupFile').setInputFiles({name:'duplicate-viral-ids.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({episodes:[],viralShorts:[{id:'duplicate-id',number:1,title:'Short One',scenes:[null,'bad',{}],characters:[null],voices:[null],locations:[null]},{id:'duplicate-id',number:2,title:'Short Two'}],activeMode:'viral'}))});
+            await qa.waitForFunction(()=>document.querySelector('#toast')?.innerText.includes('Backup successfully restored'));
+            await qa.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');const ids=(d.viralShorts||[]).map(x=>x.id);return ids.length===2&&new Set(ids).size===2&&(d.viralShorts[0].scenes||[]).length===1});
+            const viralImportAudit=await qa.evaluate(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');return {ids:(d.viralShorts||[]).map(x=>x.id),scenes:(d.viralShorts?.[0]?.scenes||[]).length,profileCounts:[d.viralShorts?.[0]?.characters?.length,d.viralShorts?.[0]?.voices?.length,d.viralShorts?.[0]?.locations?.length]}});
+            if(new Set(viralImportAudit.ids).size!==2||viralImportAudit.profileCounts.some(n=>n!==9&&n!==11)) throw new Error('Viral backup migration failed to normalize duplicate IDs or profile arrays');
+            console.log('PASS: VIRAL BACKUP NORMALIZATION — duplicate project IDs repaired and malformed nested scene/profile entries filtered');
             await qa.close();
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
