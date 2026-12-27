@@ -532,7 +532,7 @@ jobs:
             // Verify both copy actions actually populate clipboard text.
             await page.locator('#copyStarter').click();
             const starterClip=await page.evaluate(()=>navigator.clipboard.readText());
-            if(!starterClip.includes('AnimalVerse')) throw new Error('Copy Starter clipboard content missing');
+            if(!starterClip.includes('SEMONVERSE')) throw new Error('Copy Starter clipboard content missing');
             for(const rule of ['obtain explicit user approval','Keep permanent IDs stable unless explicitly approved','Never reuse a retired ID','single source of truth','The nine permanent core characters','ZAYAN VIKARI (CHAR-004 / VOICE-007)','AGE: 12 years','ZAYAN VIKARI is ZUHI VIKARI\'s younger brother','ZUHI VIKARI is their daughter and ZAYAN VIKARI is their son']) if(!starterClip.includes(rule)) throw new Error('Episode COPY STARTER missing canonical ZAYAN/master rule: '+rule);
             console.log('PASS: CHARACTER CHANGE APPROVAL — copied Episode starter carries explicit approval, permanent-ID and retired-ID safeguards');
             // Viral Shorts must carry the same permanent-character change-control policy.
