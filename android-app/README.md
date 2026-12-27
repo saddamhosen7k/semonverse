@@ -1,9 +1,9 @@
-# AnimalVerse Studio Android
+# SemonVerse Android
 
-Android WebView wrapper for the existing AnimalVerse Studio website.
+Android WebView wrapper for the existing SemonVerse website.
 
 - Application ID: `com.saddamhosen.animalverse`
-- Website: https://saddamhosen7k.github.io/animalverse-studio/
+- Website: https://saddamhosen7k.github.io/semonverse/
 - JavaScript and DOM storage enabled for the existing web app.
 - Android file chooser support enabled for website file inputs.
 - External HTTPS links open in the device browser.
