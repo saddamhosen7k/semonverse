@@ -918,7 +918,7 @@ for(const raw of lines){
  const heading=line.normalize('NFKC').replace(/[\u200b-\u200d\uFEFF]/g,'').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g,' ').replace(/^#{1,4}\s*/,'').trim();
  // Only a standalone, numbered production heading can start a scene.
  // Timeline rows, references to scenes, and prose containing "SCENE 01" are never headings.
- const h=heading.match(/^SCENE\s+(\d{2})\s+—\s+(.+?)\s*$/i);
+ const h=heading.match(/^SCENE\s+0?(\d{1,2})\s*[—–-]\s*(.+?)\s*$/i);
  if(h){finish();cur={number:Number(h[1]),title:h[2].trim(),story:'',action:'',startState:'',props:'',expressions:'',notes:'',dialogue:'',camera:'',continuity:'',characterLog:'',sourceStoryBeats:'',characterIds:[],voiceIds:[],locationIds:[],guestCharacterIds:[],guestVoiceIds:[],duration:'',durationLineCount:0,durationRaw:''};section='action';continue}
  if(!cur)continue;
  let m;
@@ -951,32 +951,43 @@ async function copy(t,msg){try{await navigator.clipboard.writeText(t);notify(msg
  if(!e)return{ready:false,error:'Create a project first.'};
  if(!String(e.story||'').trim())return{ready:false,error:'Paste the complete story first.'};
  if(e.approvedStoryMode!==state.activeMode||e.approvedStorySnapshot!==e.story)return{ready:false,error:'Approve the current exact story with APPROVE STORY. Any story edit requires fresh approval.'};
+ const completeStory=extractCompleteStoryEvidence(e.story);if(!completeStory.found||!completeStory.text)return{ready:false,error:'The story has no readable COMPLETE STORY section. Add the full narrative under COMPLETE STORY, then approve the story again.'};
  if(state.activeMode==='viral'){const audit=viralStoryReadiness(e.story);if(!audit.ready)return{ready:false,error:'Viral story is incomplete: '+audit.missing.join(', ')};}
  if(state.activeMode==='episode'&&(!e.seriesContinuityApproved||e.seriesContinuitySnapshot!==String(e.seriesMemory||'')))return{ready:false,error:'Confirm the first-episode status or verify the latest approved Episode Handoff, then approve the story again.'};
  if(state.activeMode==='episode'&&Number(e.number||1)>1&&(!String(e.seriesMemory||'').trim()||/^USER CONFIRMED: EPISODE 1\b/i.test(String(e.seriesMemory||''))))return{ready:false,error:'A later episode requires its latest approved Episode Handoff. Do not reuse the first-episode confirmation.'};
  return{ready:true,error:''};
 }
 function invalidateStoryApproval(e){if(!e)return;e.approvedStorySnapshot='';e.approvedStoryMode='';e.approvedStoryAt=0;if($('approveStory')){$('approveStory').textContent='APPROVE STORY';$('approveStory').classList.remove('approved')}e.breakdown='';e.scenes=[];if($('breakdownInput'))$('breakdownInput').value='';if($('breakdownInput'))setPasteClearState('breakdownInput',false);counts();renderSceneList();renderEditor();}
-function approveCurrentStory(){syncEpisode();const e=ep();if(!e)return notify('Create an Episode or Viral Short first.');if(!String(e.story||'').trim())return notify('Paste the complete story before approving.');if(state.activeMode==='viral'){const audit=viralStoryReadiness(e.story);if(!audit.ready)return notify('APPROVAL BLOCKED — missing required sections: '+audit.missing.join(', '));}if(state.activeMode==='episode'){const handoff=String(e.seriesMemory||'').trim();if(Number(e.number||1)>1&&(!handoff||/^USER CONFIRMED: EPISODE 1\b/i.test(handoff)))return notify('APPROVAL BLOCKED — add the latest approved Episode Handoff before approving a later episode.');const firstEpisodeMarker=/^USER CONFIRMED: EPISODE 1\b/i.test(handoff);const question=(!handoff||firstEpisodeMarker)?'Confirm this is Episode 1 of a completely new SemonVerse series?':'Confirm this is the latest approved Episode Handoff for this episode?';if(!window.confirm(question))return notify('Episode approval cancelled. Confirm the correct series continuity first.');if(!handoff||firstEpisodeMarker)e.seriesMemory='USER CONFIRMED: EPISODE 1 OF A NEW HUMANVERSE SERIES. No prior episode continuity exists.';e.seriesContinuityApproved=true;e.seriesContinuitySnapshot=String(e.seriesMemory||'');}e.approvedStorySnapshot=e.story;e.approvedStoryMode=state.activeMode;e.approvedStoryAt=Date.now();save();renderEpisode();notify((state.activeMode==='viral'?'Viral Short':'Episode')+' story approved ✓');}
+function approveCurrentStory(){syncEpisode();const e=ep();if(!e)return notify('Create an Episode or Viral Short first.');if(!String(e.story||'').trim())return notify('Paste the complete story before approving.');const completeStory=extractCompleteStoryEvidence(e.story);if(!completeStory.found||!completeStory.text)return notify('APPROVAL BLOCKED — add the complete narrative under the exact heading COMPLETE STORY before approving.');if(state.activeMode==='viral'){const audit=viralStoryReadiness(e.story);if(!audit.ready)return notify('APPROVAL BLOCKED — '+audit.error);}if(state.activeMode==='episode'){const handoff=String(e.seriesMemory||'').trim();if(Number(e.number||1)>1&&(!handoff||/^USER CONFIRMED: EPISODE 1\b/i.test(handoff)))return notify('APPROVAL BLOCKED — add the latest approved Episode Handoff before approving a later episode.');const firstEpisodeMarker=/^USER CONFIRMED: EPISODE 1\b/i.test(handoff);const question=(!handoff||firstEpisodeMarker)?'Confirm this is Episode 1 of a completely new SemonVerse series?':'Confirm this is the latest approved Episode Handoff for this episode?';if(!window.confirm(question))return notify('Episode approval cancelled. Confirm the correct series continuity first.');if(!handoff||firstEpisodeMarker)e.seriesMemory='USER CONFIRMED: EPISODE 1 OF A NEW HUMANVERSE SERIES. No prior episode continuity exists.';e.seriesContinuityApproved=true;e.seriesContinuitySnapshot=String(e.seriesMemory||'');}e.approvedStorySnapshot=e.story;e.approvedStoryMode=state.activeMode;e.approvedStoryAt=Date.now();save();renderEpisode();notify((state.activeMode==='viral'?'Viral Short':'Episode')+' story approved ✓');}
 function viralStoryReadiness(story){
 const source=String(story||'').replace(/\r/g,'').normalize('NFKC');
 const required=['STORY TITLE','AUTO SAVE ACTIVE','LOCAL SAVE','SELECTED RUNTIME','CAST','LOCATION','PROPS','COMPLETE STORY','EXACT DIALOGUE','BEAT CHECK','STORY COMPLETENESS CHECK'];
-const lines=source.split('\n').map(line=>line.trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\*\*(.*)\*\*$/,'$1').replace(/^__(.*)__$/,'$1').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').trim());
-const headingLine=line=>line.replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim();
-const missing=required.filter(label=>!lines.some(raw=>{const line=headingLine(raw);return new RegExp('^'+label.split(' ').join('\\s+')+'\\s*:?(?:\\s|$)','i').test(line)}));
-let runtime=null;
-for(let i=0;i<lines.length;i++){
- const line=headingLine(lines[i]);
- const m=line.match(/^SELECTED\s+RUNTIME\s*:?\s*(?:(?:EXACTLY)\s*)?(30|45)\s*(?:SECONDS?|SECS?)?\b/i);
- if(m){runtime=Number(m[1]);break}
- if(/^SELECTED\s+RUNTIME\s*:?\s*$/i.test(line)){
-  for(let j=i+1;j<lines.length;j++){if(!lines[j])continue;const next=headingLine(lines[j]).match(/^(?:EXACTLY\s*)?(30|45)\s*(?:SECONDS?|SECS?)?\b/i);if(next)runtime=Number(next[1]);break}
-  if(runtime)break;
- }
+const cleanHeading=value=>String(value||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').replace(/^\*\*(.*)\*\*$/,'$1').replace(/^__(.*)__$/,'$1').replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim();
+const lines=source.split('\n').map(cleanHeading);
+const pattern=label=>new RegExp('^'+label.split(' ').join('\\s+')+'\\s*:?(?:\\s|$)','i');
+const positions=required.map(label=>lines.findIndex(line=>pattern(label).test(line)));
+const missing=required.filter((label,i)=>positions[i]<0),sections={};
+for(const label of required){const count=lines.filter(line=>pattern(label).test(line)).length;if(count>1)missing.push(label+' (duplicate heading)')}
+for(let i=0;i<required.length;i++){
+ const label=required[i],at=positions[i];if(at<0)continue;
+ const current=lines[at],colon=current.indexOf(':'),inline=colon>=0?current.slice(colon+1).trim():'';
+ const next=positions.filter(p=>p>at).sort((a,b)=>a-b)[0]??lines.length;
+ const body=[inline,...lines.slice(at+1,next)].filter(Boolean).join('\n').trim();
+ sections[label]=body;if(!body)missing.push(label+' (section is empty)');
 }
-if(!runtime){const index=missing.indexOf('SELECTED RUNTIME');if(index<0)missing.push('SELECTED RUNTIME (must be exactly 30 or 45 seconds)')}
-return{ready:missing.length===0,runtime,missing};
+const ordered=positions.filter(x=>x>=0);
+if(ordered.some((p,i)=>i>0&&p<=ordered[i-1]))missing.push('required sections are out of order');
+const runtimeText=String(sections['SELECTED RUNTIME']||'').trim();
+const isRange=/^(?:EXACTLY\s*)?(?:30|45)\s*[–—-]\s*(?:30|45)\b/i.test(runtimeText);
+const runtimeMatch=!isRange&&runtimeText.match(/^(?:EXACTLY\s*)?(30|45)\s*(?:SECONDS?|SECS?)?(?:\s*[—–-]\s*(?!\d).*)?$/i);
+const runtime=runtimeMatch?Number(runtimeMatch[1]):null;
+if(!runtime&&!missing.includes('SELECTED RUNTIME (section is empty)'))missing.push('SELECTED RUNTIME (must be exactly 30 or 45 seconds)');
+const complete=extractCompleteStoryEvidence(source);
+if(!complete.found||!complete.text)missing.push('COMPLETE STORY (full narrative is required)');
+const unique=[...new Set(missing)];
+return{ready:unique.length===0,runtime,missing:unique,error:unique.length?'Required sections must be present, non-empty and in order; COMPLETE STORY must contain the full narrative.':''};
 }
+
 const VIRAL_WORKFLOW_CONTRACT=[
 'MASTER WORKFLOW CONTRACT — SAME RULES AT EVERY STAGE:',
 'STAGE 1 — COPY STARTER: Generate one standalone short only. First ask for the idea/trend. Then research a current trend only when relevant and verifiable. Develop a complete story with all eleven required sections in the exact required order: STORY TITLE, AUTO SAVE ACTIVE, LOCAL SAVE, SELECTED RUNTIME, CAST, LOCATION, PROPS, COMPLETE STORY, EXACT DIALOGUE, BEAT CHECK and STORY COMPLETENESS CHECK. Never produce a breakdown in the story stage.',
@@ -991,21 +1002,30 @@ const VIRAL_WORKFLOW_CONTRACT=[
 function normalizeStoryEvidence(value){return String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/[^\p{L}\p{M}\p{N}]+/gu,'')}
 function extractCompleteStoryEvidence(story){
  const lines=String(story||'').replace(/\r/g,'').split('\n');
- const clean=line=>String(line||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\*\*(.*?)\*\*$/,'$1').replace(/^__(.*?)__$/,'$1').trim().toLocaleUpperCase();
+ const clean=line=>String(line||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').replace(/^\*\*(.*?)\*\*$/,'$1').replace(/^__(.*?)__$/,'$1').replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim().toLocaleUpperCase();
  let start=-1,end=lines.length,inlineStart='';
- for(let i=0;i<lines.length;i++){
-  const m=String(lines[i]||'').trim().match(/^(?:#{1,6}\s*)?(?:\*\*)?COMPLETE\s+STORY(?:\*\*)?\s*:?\s*(.*)$/i);
-  if(m){start=i+1;inlineStart=String(m[1]||'').trim();break}
- }
+ for(let i=0;i<lines.length;i++){const m=clean(lines[i]).match(/^COMPLETE\s+STORY\s*:?\s*(.*)$/i);if(m){start=i+1;inlineStart=String(m[1]||'').trim();break}}
  if(start<0)return{found:false,text:''};
  for(let i=start;i<lines.length;i++)if(/^(?:EXACT\s+DIALOGUE|BEAT\s+CHECK|STORY\s+COMPLETENESS\s+CHECK)\b/.test(clean(lines[i]))){end=i;break}
  const body=[inlineStart,lines.slice(start,end).join('\n').trim()].filter(Boolean).join('\n').trim();
  return{found:true,text:body};
 }
+function extractNamedStorySection(story,label){
+ const lines=String(story||'').replace(/\r/g,'').split('\n');
+ const clean=line=>String(line||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').replace(/^\*\*(.*?)\*\*$/,'$1').replace(/^__(.*?)__$/,'$1').replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim();
+ const labels=['STORY TITLE','AUTO SAVE ACTIVE','LOCAL SAVE','SELECTED RUNTIME','CAST','LOCATION','PROPS','COMPLETE STORY','EXACT DIALOGUE','BEAT CHECK','STORY COMPLETENESS CHECK'];
+ const pattern=x=>new RegExp('^'+x.split(' ').join('\\s+')+'\\s*:?(?:\\s|$)','i');
+ const at=lines.findIndex(line=>pattern(label).test(clean(line)));if(at<0)return'';
+ const current=clean(lines[at]),colon=current.indexOf(':'),inline=colon>=0?current.slice(colon+1).trim():'';
+ let end=lines.length;for(let i=at+1;i<lines.length;i++)if(labels.some(x=>pattern(x).test(clean(lines[i])))){end=i;break}
+ return[inline,...lines.slice(at+1,end)].filter(Boolean).join('\n').trim();
+}
+
 function storyBreakdownAudit(story,scenes){
  const wholeSource=normalizeStoryEvidence(story),section=extractCompleteStoryEvidence(story),source=normalizeStoryEvidence(section.text),failures=[];
- if(!wholeSource)return{ready:false,error:'The approved story is empty.'};
- if(!section.found||!source)return{ready:false,error:'The approved story has no readable COMPLETE STORY section. Keep the exact COMPLETE STORY heading and approve the story again.'};
+ if(!String(story||'').trim())return{ready:false,error:'The approved story is empty.'};
+ if(!section.found||!source)return{ready:false,error:'The approved story has no readable COMPLETE STORY section. Keep the exact COMPLETE STORY heading and include the full narrative.'};
+ const allExcerpts=[];
  for(let i=0;i<(scenes||[]).length;i++){
   const scene=scenes[i],label='SCENE '+String(i+1).padStart(2,'0');
   const excerpts=String(scene.sourceStoryBeats||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-*]\s*/,'').replace(/^['“”\"‘’]+|['“”\"‘’]+$/g,'').trim()).filter(Boolean);
@@ -1013,16 +1033,43 @@ function storyBreakdownAudit(story,scenes){
   for(const excerpt of excerpts){
    const q=normalizeStoryEvidence(excerpt);
    if(q.length<12)failures.push(label+' SOURCE STORY BEATS excerpt is too short (minimum 12 meaningful characters): '+excerpt.slice(0,90));
-   else if(!source.includes(q))failures.push(label+' SOURCE STORY BEATS excerpt is not found as one continuous passage inside the COMPLETE STORY currently approved in Studio: '+excerpt.slice(0,90)+'. The Full Story saved in Studio and the breakdown source may be different versions. Re-paste the intended full story, approve it, then copy a fresh breakdown.');
+   else if(!source.includes(q))failures.push(label+' SOURCE STORY BEATS excerpt is not found as one continuous passage inside COMPLETE STORY: '+excerpt.slice(0,90));
+   else allExcerpts.push(q);
   }
   const dialogue=String(scene.dialogue||'').trim();
   if(dialogue&&!/^(?:NONE|SILENT SCENE|NO DIALOGUE)\b/i.test(dialogue)){
-   const lines=dialogue.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-   for(const line of lines){const m=line.match(/:\s*(.+)$/);if(!m)continue;const words=normalizeStoryEvidence(m[1]);if(words.length>2&&!wholeSource.includes(words))failures.push(label+' dialogue is not an exact match in the approved story: '+m[1].slice(0,90));}
+   const register=normalizeStoryEvidence(extractNamedStorySection(story,'EXACT DIALOGUE'));
+   for(const line of dialogue.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+    const m=line.match(/:\s*(.+)$/);if(!m)continue;
+    const words=normalizeStoryEvidence(m[1]);
+    if(words.length>2&&!wholeSource.includes(words)&&!register.includes(words))failures.push(label+' dialogue is not present in the approved story or EXACT DIALOGUE register: '+m[1].slice(0,90));
+   }
   }
  }
+ const approvedDialogueSection=extractNamedStorySection(story,'EXACT DIALOGUE');
+ const parseDialogueRecord=line=>{
+  const raw=String(line||'').trim().replace(/^\s*[-*+]\s*/,'');
+  if(!raw||/^(?:NONE|SILENT SCENE|NO DIALOGUE|SILENT STORY)\b/i.test(raw))return null;
+  const tagged=raw.match(/^([^|]+)\|\s*([^|]+)\|\s*[^:]+:\s*(.+)$/);
+  const text=tagged?tagged[3]:(raw.match(/:\s*(.+)$/)||[])[1]||raw;
+  const spoken=normalizeStoryEvidence(text);if(!spoken)return null;
+  return{identity:tagged?normalizeStoryEvidence(tagged[1])+'|'+normalizeStoryEvidence(tagged[2]):'',spoken};
+ };
+ const approvedDialogue=approvedDialogueSection.split(/\r?\n/).map(parseDialogueRecord).filter(Boolean);
+ const sceneDialogue=(scenes||[]).flatMap(scene=>String(scene.dialogue||'').split(/\r?\n/).map(parseDialogueRecord).filter(Boolean));
+ const unmatchedSceneDialogue=sceneDialogue.slice();
+ for(const line of approvedDialogue){
+  const index=unmatchedSceneDialogue.findIndex(candidate=>candidate.spoken===line.spoken&&(!line.identity||candidate.identity===line.identity));
+  if(index<0)failures.push('An approved EXACT DIALOGUE line is missing from the scene breakdown: '+line.spoken.slice(0,90));
+  else unmatchedSceneDialogue.splice(index,1);
+ }
+ for(const line of approvedDialogue)if(unmatchedSceneDialogue.some(candidate=>candidate.spoken===line.spoken&&(!line.identity||candidate.identity===line.identity)))failures.push('An approved EXACT DIALOGUE line appears more times in the scene breakdown than in the approved register: '+line.spoken.slice(0,90));
+ const sentences=section.text.split(/(?<=[.!?।])\s+|\n+/).map(x=>normalizeStoryEvidence(x)).filter(x=>x.length>=12);
+ const representedStory=allExcerpts.join('');
+ for(const sentence of sentences)if(!representedStory.includes(sentence))failures.push('A COMPLETE STORY passage is missing or out of order across SOURCE STORY BEATS fields: '+sentence.slice(0,90));
  return{ready:failures.length===0,error:failures.slice(0,6).join(' '),failures};
 }
+
 function breakdownTimelineAudit(text,parsed){
 const source=String(text||''),marker=source.search(/FINAL\s+TIMELINE(?:\s*&\s*RUNTIME)?\s+VERIFICATION/i);
 const expected=(parsed||[]).map((_,i)=>{const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');return{start:fmt(i*15),end:fmt((i+1)*15)}});
