@@ -546,7 +546,7 @@ jobs:
             await page.locator('#copyBreakdown').click();
             const breakdownClip=await page.evaluate(()=>navigator.clipboard.readText());
             if(!breakdownClip.includes('SCENE 01')) throw new Error('Copy Breakdown clipboard content missing');
-            for(const required of ['PERMANENT CORE CHARACTER LIBRARY — NINE RECURRING CHARACTERS','ZAYAN VIKARI (CHAR-004 / VOICE-007)','VOICE ID: VOICE-007','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human son']) if(!breakdownClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing canonical ZAYAN rule/profile: '+required);
+            for(const required of ['APPROVED CORE CHARACTER LIBRARY','ZAYAN VIKARI (CHAR-004 / VOICE-007)','VOICE ID: VOICE-007','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human son']) if(!breakdownClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing canonical ZAYAN rule/profile: '+required);
 
             // A new Episode inherits the selected Aspect Ratio; the permanent scene-duration lock remains 15 seconds.
             await page.locator('#ratioSelect').evaluate(el=>{el.value='16:9';el.dispatchEvent(new Event('change',{bubbles:true}))});
