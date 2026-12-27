@@ -1,15 +1,15 @@
-# ANIMALVERSE STUDIO
+# SEMONVERSE
 
-A static cinematic animal story and Image-to-Video prompt production workspace. The studio creates per-scene opening-frame image prompts and integrated I2V + audio commands; the generated still is attached manually in the external video tool.
+A static cinematic human-story and Image-to-Video prompt production workspace. The studio creates per-scene opening-frame image prompts and integrated I2V + audio commands; the generated still is attached manually in the external video tool.
 
 ## Publish with GitHub Pages
 
 1. Open **Settings → Pages** in this repository.
 2. Under **Build and deployment**, choose **GitHub Actions** as the source.
 3. The included workflow `.github/workflows/pages.yml` deploys the site automatically after pushes to `main`.
-4. Open the Actions tab and wait for **Deploy ANIMALVERSE STUDIO to GitHub Pages** to finish successfully.
+4. Open the Actions tab and wait for **Deploy SEMONVERSE to GitHub Pages** to finish successfully.
 
-Expected URL: https://saddamhosen7k.github.io/animalverse-studio/
+Expected URL: https://saddamhosen7k.github.io/semonverse/
 
 ## Included
 
