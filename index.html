@@ -967,6 +967,7 @@ const lines=source.split('\n').map(cleanHeading);
 const pattern=label=>new RegExp('^'+label.split(' ').join('\\s+')+'\\s*:?(?:\\s|$)','i');
 const positions=required.map(label=>lines.findIndex(line=>pattern(label).test(line)));
 const missing=required.filter((label,i)=>positions[i]<0),sections={};
+for(const label of required){const count=lines.filter(line=>pattern(label).test(line)).length;if(count>1)missing.push(label+' (duplicate heading)')}
 for(let i=0;i<required.length;i++){
  const label=required[i],at=positions[i];if(at<0)continue;
  const current=lines[at],colon=current.indexOf(':'),inline=colon>=0?current.slice(colon+1).trim():'';
