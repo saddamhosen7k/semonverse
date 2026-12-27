@@ -24,14 +24,14 @@ import android.widget.ProgressBar
 import android.widget.Toast
 
 class MainActivity : Activity() {
-    private val trustedHosts = setOf(
-        "animalverse-studio.saddamhosen7k.workers.dev",
-        "saddamhosen7k.github.io"
-    )
+    private val trustedHost = "saddamhosen7k.github.io"
+    private val trustedPath = "/semonverse/"
 
     private fun isTrustedPage(url: String?): Boolean {
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
-        return uri.scheme == "https" && (uri.host?.lowercase()?.let { it in trustedHosts } == true)
+        return uri.scheme == "https" &&
+            uri.host?.lowercase() == trustedHost &&
+            uri.path.startsWith(trustedPath)
     }
 
     /**
@@ -143,7 +143,7 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
                 val host = uri.host?.lowercase().orEmpty()
-                if (uri.scheme == "https" && (host == "animalverse-studio.saddamhosen7k.workers.dev" || host == "saddamhosen7k.github.io")) return false
+                if (uri.scheme == "https" && host == "saddamhosen7k.github.io" && uri.path.startsWith("/semonverse/")) return false
                 if (uri.scheme == "https" || uri.scheme == "mailto" || uri.scheme == "tel") {
                     try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: ActivityNotFoundException) { }
                     return true
@@ -200,7 +200,7 @@ class MainActivity : Activity() {
         })
 
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
-        else webView.loadUrl("https://animalverse-studio.saddamhosen7k.workers.dev/")
+        else webView.loadUrl("https://saddamhosen7k.github.io/semonverse/")
     }
 
     @Deprecated("Deprecated in Android API")
