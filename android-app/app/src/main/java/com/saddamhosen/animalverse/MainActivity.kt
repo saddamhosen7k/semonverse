@@ -31,7 +31,7 @@ class MainActivity : Activity() {
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
         return uri.scheme == "https" &&
             uri.host?.lowercase() == trustedHost &&
-            uri.path.startsWith(trustedPath)
+            uri.path?.startsWith(trustedPath) == true
     }
 
     /**
@@ -143,7 +143,7 @@ class MainActivity : Activity() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
                 val host = uri.host?.lowercase().orEmpty()
-                if (uri.scheme == "https" && host == "saddamhosen7k.github.io" && uri.path.startsWith("/semonverse/")) return false
+                if (uri.scheme == "https" && host == "saddamhosen7k.github.io" && uri.path?.startsWith("/semonverse/") == true) return false
                 if (uri.scheme == "https" || uri.scheme == "mailto" || uri.scheme == "tel") {
                     try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: ActivityNotFoundException) { }
                     return true
