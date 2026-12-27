@@ -1022,7 +1022,7 @@ function extractNamedStorySection(story,label){
 }
 
 function storyBreakdownAudit(story,scenes){
- const section=extractCompleteStoryEvidence(story),source=normalizeStoryEvidence(section.text),failures=[];
+ const wholeSource=normalizeStoryEvidence(story),section=extractCompleteStoryEvidence(story),source=normalizeStoryEvidence(section.text),failures=[];
  if(!String(story||'').trim())return{ready:false,error:'The approved story is empty.'};
  if(!section.found||!source)return{ready:false,error:'The approved story has no readable COMPLETE STORY section. Keep the exact COMPLETE STORY heading and include the full narrative.'};
  const allExcerpts=[];
@@ -1042,9 +1042,25 @@ function storyBreakdownAudit(story,scenes){
    for(const line of dialogue.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
     const m=line.match(/:\s*(.+)$/);if(!m)continue;
     const words=normalizeStoryEvidence(m[1]);
-    if(words.length>2&&!source.includes(words)&&!register.includes(words))failures.push(label+' dialogue is not present in COMPLETE STORY or the approved EXACT DIALOGUE register: '+m[1].slice(0,90));
+    if(words.length>2&&!wholeSource.includes(words)&&!register.includes(words))failures.push(label+' dialogue is not present in the approved story or EXACT DIALOGUE register: '+m[1].slice(0,90));
    }
   }
+ }
+ const approvedDialogueSection=extractNamedStorySection(story,'EXACT DIALOGUE');
+ const parseDialogueRecord=line=>{
+  const raw=String(line||'').trim().replace(/^\s*[-*+]\s*/,'');
+  if(!raw||/^(?:NONE|SILENT SCENE|NO DIALOGUE|SILENT STORY)\b/i.test(raw))return null;
+  const tagged=raw.match(/^([^|]+)\|\s*([^|]+)\|\s*[^:]+:\s*(.+)$/);
+  const text=tagged?tagged[3]:(raw.match(/:\s*(.+)$/)||[])[1]||raw;
+  const spoken=normalizeStoryEvidence(text);if(!spoken)return null;
+  return{identity:tagged?normalizeStoryEvidence(tagged[1])+'|'+normalizeStoryEvidence(tagged[2]):'',spoken};
+ };
+ const approvedDialogue=approvedDialogueSection.split(/\r?\n/).map(parseDialogueRecord).filter(Boolean);
+ const sceneDialogue=(scenes||[]).flatMap(scene=>String(scene.dialogue||'').split(/\r?\n/).map(parseDialogueRecord).filter(Boolean));
+ for(const line of approvedDialogue){
+  const matches=sceneDialogue.filter(candidate=>candidate.spoken===line.spoken&&(!line.identity||candidate.identity===line.identity)).length;
+  if(matches===0)failures.push('An approved EXACT DIALOGUE line is missing from the scene breakdown: '+line.spoken.slice(0,90));
+  else if(matches>1)failures.push('An approved EXACT DIALOGUE line appears more than once in the scene breakdown: '+line.spoken.slice(0,90));
  }
  const sentences=section.text.split(/(?<=[.!?।])\s+|\n+/).map(x=>normalizeStoryEvidence(x)).filter(x=>x.length>=12);
  const representedStory=allExcerpts.join('');
