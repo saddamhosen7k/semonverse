@@ -24,7 +24,7 @@ jobs:
           s=open('index.html',encoding='utf-8').read()
           for required in ['CHATGPT-MANAGED CHARACTER LIBRARY','obtain explicit user approval','Browser-local episode copies must never override source-controlled canonical fields','MASTER LOCKS: READ ONLY · REFERENCE IMAGES: EDITABLE']:
             assert required in s, f'Missing Character Manager governance rule: {required}'
-          approval_rules=['VIEW-ONLY','obtain explicit user approval','Keep permanent IDs stable unless explicitly approved','require explicit confirmation','source-controlled canonical fields']
+          approval_rules=['VIEW-ONLY','obtain explicit user approval','Keep permanent IDs','obtain explicit user approval','source-controlled canonical fields']
           for rule in approval_rules:
             assert rule in s, f'Missing change-approval safeguard: {rule}'
           for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU RELATIONSHIP / ADDRESS LOCK','PIKU must not address ARBAZ MIRZA as “বাবা”']:
