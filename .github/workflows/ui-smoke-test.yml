@@ -171,13 +171,13 @@ jobs:
             await page.waitForFunction(()=>document.querySelector('#storyView')?.classList.contains('active'));
             await page.locator('#storyView details.workbox').first().evaluate(e=>{e.open=true});
             // Exercise actual permanent Character / Voice / Location lock resolution using the normal UI flow.
-            const lockedStory='STORY TITLE: Sheru Greets the Village\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: NONE.\nCOMPLETE STORY: VIKARI BHAI walks along the village path and greets the camera. He says সবাই কেমন আছো?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই কেমন আছো?\n';
+            const lockedStory='STORY TITLE: VIKARI BHAI Greets the Village\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: NONE.\nCOMPLETE STORY: VIKARI BHAI walks along the village path and greets the camera. He says সবাই কেমন আছো?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই কেমন আছো?\n';
             await page.locator('#clearStory').evaluate(el=>el.click());
             await page.evaluate(t=>navigator.clipboard.writeText(t),lockedStory);
             await page.locator('#pasteStory').evaluate(el=>el.click());
             await page.waitForFunction(t=>document.querySelector('#storyInput').value===t,lockedStory);
             await page.locator('#approveStory').click();
-            const lockedBreakdown='SCENE 01 — Sheru greets the village\nCHARACTER IDS: CHAR-001\nVOICE IDS: VOICE-001\nLOCATION ID: LOC-001\nDURATION: exactly 15 seconds\nSOURCE STORY BEATS: VIKARI BHAI walks along the village path and greets the camera.\nCHARACTER LOG: CHAR-001 VIKARI BHAI; preserve approved permanent identity and outfit.\nSTART STATE: VIKARI BHAI stands on the village path; the silver key remains on the oak desk.\nACTION: VIKARI BHAI walks along the village path and greets the camera.\nPROPS: NONE.\nEXPRESSIONS: Warm, confident greeting.\nDIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই কেমন আছো?\nCAMERA: Medium tracking shot, eye-level.\nCONTINUITY: Keep VIKARI BHAI identity, permanent outfit and village geography unchanged.';
+            const lockedBreakdown='SCENE 01 — VIKARI BHAI greets the village\nCHARACTER IDS: CHAR-001\nVOICE IDS: VOICE-001\nLOCATION ID: LOC-001\nDURATION: exactly 15 seconds\nSOURCE STORY BEATS: VIKARI BHAI walks along the village path and greets the camera.\nCHARACTER LOG: CHAR-001 VIKARI BHAI; preserve approved permanent identity and outfit.\nSTART STATE: VIKARI BHAI stands on the village path; the silver key remains on the oak desk.\nACTION: VIKARI BHAI walks along the village path and greets the camera.\nPROPS: NONE.\nEXPRESSIONS: Warm, confident greeting.\nDIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই কেমন আছো?\nCAMERA: Medium tracking shot, eye-level.\nCONTINUITY: Keep VIKARI BHAI identity, permanent outfit and village geography unchanged.';
             await page.locator('#breakdownBox').evaluate(e=>{e.open=false});
             await page.locator('#breakdownBox summary').click();
             await page.locator('#storyView details.workbox').first().evaluate(e=>{e.open=true});
@@ -265,13 +265,13 @@ jobs:
               const piku=chars.find(c=>c.id==='CHAR-009'),sheru=chars.find(c=>c.id==='CHAR-001');
               const zubi=chars.find(c=>c.id==='CHAR-003');
               const invalid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: বাবা, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
-              const valid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: শেরু ভাই, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
+              const valid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: রে ভাই, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
               const familyValid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-003 | VOICE-003 | ZUHI VIKARI: বাবা, আমি এসেছি!'}, {characters:[zubi,sheru],voices});
               return {invalid:invalid.blocking,valid:valid.blocking,familyValid:familyValid.blocking};
             });
             if(!relationshipAudit.invalid.some(x=>x.includes('must not address VIKARI BHAI'))) throw new Error('Relationship audit failed to block PIKU calling VIKARI BHAI “বাবা”');
-            if(relationshipAudit.valid.length||relationshipAudit.familyValid.length) throw new Error('Relationship audit incorrectly blocked an approved “শেরু ভাই” or ZUHI-to-SHERU “বাবা” address');
-            console.log('PASS: CANON RELATIONSHIP AUDIT — blocks PIKU→SHERU parental address while preserving approved family address');
+            if(relationshipAudit.valid.length||relationshipAudit.familyValid.length) throw new Error('Relationship audit incorrectly blocked an approved “রে ভাই” or ZUHI-to-VIKARI BHAI “বাবা” address');
+            console.log('PASS: CANON RELATIONSHIP AUDIT — blocks PIKU→VIKARI BHAI parental address while preserving approved family address');
             const preflightAudit=await page.evaluate(story=>{
               const h=window.__semonVerseTestHooks;
               const validStory=h.viralStoryReadiness(story);
@@ -390,7 +390,7 @@ jobs:
             await page.locator('#breakdownBox').evaluate(el=>{el.open=true});
             await page.locator('#clearBreakdown').click();
             
-            const approved45Story='STORY TITLE: The Village Key\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 45 seconds — three scenes preserve all story beats.\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: VIKARI BHAI enters the village square, notices a silver key on the oak desk, picks it up to inspect it, then realizes it belongs on the desk and carefully returns it. He smiles with relief.\nEXACT DIALOGUE: NONE — SILENT STORY.\nBEAT CHECK: Hook — SHERU enters; Escalation — he notices and inspects the key; Twist — the key belongs on the desk; Payoff — he returns it and smiles.\nSTORY COMPLETENESS CHECK: PASS — actions, prop transfers and final reaction are fully defined.';
+            const approved45Story='STORY TITLE: The Village Key\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 45 seconds — three scenes preserve all story beats.\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: VIKARI BHAI enters the village square, notices a silver key on the oak desk, picks it up to inspect it, then realizes it belongs on the desk and carefully returns it. He smiles with relief.\nEXACT DIALOGUE: NONE — SILENT STORY.\nBEAT CHECK: Hook — VIKARI BHAI enters; Escalation — he notices and inspects the key; Twist — the key belongs on the desk; Payoff — he returns it and smiles.\nSTORY COMPLETENESS CHECK: PASS — actions, prop transfers and final reaction are fully defined.';
             await page.locator('#clearStory').evaluate(el=>el.click());
             await page.evaluate(t=>navigator.clipboard.writeText(t),approved45Story);
             await page.locator('#pasteStory').evaluate(el=>el.click());
@@ -692,7 +692,7 @@ jobs:
               episodes:[{
                 id:'integrity-episode',number:1,title:'Integrity Episode',story:'EPISODE DATA ONLY',
                 breakdown:'',seriesMemory:'EPISODE SERIES MEMORY',characters:[
-                  {id:'CHAR-001',name:'FORGED SHERU',voiceId:'VOICE-009'}
+                  {id:'CHAR-001',name:'FORGED VIKARI BHAI',voiceId:'VOICE-009'}
                 ],voices:[{id:'VOICE-001',name:'FORGED VOICE'}],
                 locations:[{id:'LOC-001',name:'FORGED LOCATION'}],scenes:[]
               }],
