@@ -837,7 +837,7 @@ jobs:
             await qa.goto('http://127.0.0.1:4173/index.html');
             await qa.locator('#episodeSelect').selectOption('mode:episode');
              await qa.evaluate(()=>window.confirm=()=>true);
-             const qaStory='STORY TITLE: Sheru QA Story\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: VIKARI BHAI walks along the approved village path and greets the camera. VIKARI BHAI says সবাই ভালো আছো?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই ভালো আছো?\nUNKNOWN SPEAKER: এই কথাটি কার?';
+             const qaStory='STORY TITLE: Sheru QA Story\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: VIKARI BHAI walks along the approved village path and greets the camera. VIKARI BHAI says সবাই ভালো আছো?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই ভালো আছো?\nSTORY COMPLETENESS CHECK: PASS — the approved dialogue and visible actions are complete.\nUNKNOWN SPEAKER: এই কথাটি কার?';
              await qa.evaluate(t=>navigator.clipboard.writeText(t),qaStory);
              await qa.locator('#pasteStory').evaluate(el=>el.click());
              await qa.waitForFunction(t=>document.querySelector('#storyInput').value===t,qaStory);
