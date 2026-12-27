@@ -320,7 +320,7 @@ jobs:
             if(!viralBreakdownCommandClip.includes('target 5,000 characters maximum')||!viralBreakdownCommandClip.includes('absolute hard ceiling 5,000')) throw new Error('Viral COPY BREAKDOWN missing the shared prompt-length rule');
             for(const required of ['CHARACTER IDS','VOICE IDS','LOCATION ID','DURATION','CHARACTER LOG','ACTION','PROPS','EXPRESSIONS','DIALOGUE','CAMERA','CONTINUITY','chronological']) if(!viralBreakdownCommandClip.includes(required)) throw new Error('Viral COPY BREAKDOWN missing required scene field/rule: '+required);
             if(!viralBreakdownCommandClip.includes('closing fence must be the final content')) throw new Error('Viral COPY BREAKDOWN missing final code-block output rule');
-            for(const required of ['CHAR-004 | ZAYAN VIKARI','VOICE: VOICE-007','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human boy']) if(!viralBreakdownCommandClip.includes(required)) throw new Error('Viral COPY BREAKDOWN missing canonical ZAYAN profile: '+required);
+            for(const required of ['CHAR-004 | ZAYAN VIKARI','VOICE: VOICE-007','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human son']) if(!viralBreakdownCommandClip.includes(required)) throw new Error('Viral COPY BREAKDOWN missing canonical ZAYAN profile: '+required);
             console.log('PASS: VIRAL COPY BREAKDOWN CONTENT — story fidelity, 30–45s timeline and all required scene fields verified');
                         const viralBreakdown=`SCENE 01 — Find the key
             CHARACTER IDS: CHAR-001, CHAR-004
@@ -361,7 +361,7 @@ jobs:
             await page.evaluate(()=>document.querySelector('[id="copyVideoCommand"]')?.click());
             const viralSceneCommandClip=await page.evaluate(()=>navigator.clipboard.readText());
             if(!viralSceneCommandClip.includes('VIRAL SHORT')||!viralSceneCommandClip.includes('SCENE 01')||viralSceneCommandClip.includes('EPISODE HANDOFF')) throw new Error('Viral COPY COMMAND did not produce a standalone viral scene command');
-            for(const required of ['CHAR-004 | ZAYAN VIKARI','PERMANENT VOICE ID: VOICE-007','ZAYAN VIKARI — স্থায়ী বাংলা সিনেমাটিক কণ্ঠ','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human boy']) if(!viralSceneCommandClip.includes(required)) throw new Error('Viral COPY COMMAND did not resolve ZAYAN identity/voice lock: '+required);
+            for(const required of ['CHAR-004 | ZAYAN VIKARI','PERMANENT VOICE ID: VOICE-007','ZAYAN VIKARI — স্থায়ী বাংলা সিনেমাটিক কণ্ঠ','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human son']) if(!viralSceneCommandClip.includes(required)) throw new Error('Viral COPY COMMAND did not resolve ZAYAN identity/voice lock: '+required);
             for(const required of ['Never request, require or wait for an uploaded image','Do not specify or force a generation mode','BANGLA-FIRST SPOKEN LANGUAGE LOCK','ON-SCREEN TEXT CONTROL','PROMPT CLEANLINESS','VIRAL SHORT MODE']) if(!viralSceneCommandClip.includes(required)) throw new Error('Viral standalone Bengali-first video command missing rule: '+required);
             for(const forbidden of ['IMAGE-TO-VIDEO ONLY','MANDATORY STARTING IMAGE INPUT','TEXT-TO-VIDEO ONLY','EPISODE MODE:']) if(viralSceneCommandClip.includes(forbidden)) throw new Error('Viral video command contains obsolete or contradictory mode/reference rule: '+forbidden);
             // Viral 45-second validation: exactly three 15-second scenes; reject one-scene shorts.
@@ -545,7 +545,7 @@ jobs:
             await page.locator('#copyBreakdown').click();
             const breakdownClip=await page.evaluate(()=>navigator.clipboard.readText());
             if(!breakdownClip.includes('SCENE 01')) throw new Error('Copy Breakdown clipboard content missing');
-            for(const required of ['The nine permanent core characters','ZAYAN VIKARI (CHAR-004 / VOICE-007)','VOICE ID: VOICE-007','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human boy']) if(!breakdownClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing canonical ZAYAN rule/profile: '+required);
+            for(const required of ['The nine permanent core characters','ZAYAN VIKARI (CHAR-004 / VOICE-007)','VOICE ID: VOICE-007','ROYAL SAPPHIRE BLUE BILLIONAIRE PRINCE','12-year-old South Asian human son']) if(!breakdownClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing canonical ZAYAN rule/profile: '+required);
 
             // A new Episode inherits the selected Aspect Ratio; the permanent scene-duration lock remains 15 seconds.
             await page.locator('#ratioSelect').evaluate(el=>{el.value='16:9';el.dispatchEvent(new Event('change',{bubbles:true}))});
