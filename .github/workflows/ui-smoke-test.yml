@@ -25,6 +25,7 @@ jobs:
           assert "const KEY='animalverseStudio_premium_v2',UI_KEY=KEY+'_ui';" in s, 'Workspace storage keys are missing; autosave would fail before writing data'
           assert 'function backupDownload(){try{syncEpisode();syncScene();' in s, 'JSON backup must remain downloadable even when browser storage is unavailable'
           assert "String(x.id||'')!=='CHAR-010'" in s and "String(x.name||'').trim().toUpperCase()!=='GABU'" in s, 'Obsolete CHAR-010 / retired GABU profile must be excluded from active libraries'
+          assert 'subtle embroidered refined geometric F monogram crest' in s and 'geometric R monogram crest' not in s, 'FOKIR MIRZA signature monogram must match the approved renamed character'
           assert "Backup contains an invalid viral short" in s and "if(ids.has(x.id))x.id=uid();ids.add(x.id);" in s, 'Viral backup records must be validated and project IDs must be unique across modes'
           for required in ['CHATGPT-MANAGED CHARACTER LIBRARY','obtain explicit user approval','Browser-local episode copies must never override source-controlled canonical fields','MASTER LOCKS: READ ONLY · REFERENCE IMAGES: EDITABLE']:
             assert required in s, f'Missing Character Manager governance rule: {required}'
