@@ -977,7 +977,9 @@ for(let i=0;i<required.length;i++){
 }
 const ordered=positions.filter(x=>x>=0);
 if(ordered.some((p,i)=>i>0&&p<=ordered[i-1]))missing.push('required sections are out of order');
-const runtimeMatch=String(sections['SELECTED RUNTIME']||'').match(/^(?:EXACTLY\s*)?(30|45)\s*(?:SECONDS?|SECS?)?\b/i);
+const runtimeText=String(sections['SELECTED RUNTIME']||'').trim();
+const isRange=/^(?:EXACTLY\s*)?(?:30|45)\s*[–—-]\s*(?:30|45)\b/i.test(runtimeText);
+const runtimeMatch=!isRange&&runtimeText.match(/^(?:EXACTLY\s*)?(30|45)\s*(?:SECONDS?|SECS?)?(?:\s*[—–-]\s*(?!\d).*)?$/i);
 const runtime=runtimeMatch?Number(runtimeMatch[1]):null;
 if(!runtime&&!missing.includes('SELECTED RUNTIME (section is empty)'))missing.push('SELECTED RUNTIME (must be exactly 30 or 45 seconds)');
 const complete=extractCompleteStoryEvidence(source);
