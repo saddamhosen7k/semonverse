@@ -29,7 +29,7 @@ jobs:
           approval_rules=['VIEW-ONLY','obtain explicit user approval','Keep permanent IDs','obtain explicit user approval','source-controlled canonical fields']
           for rule in approval_rules:
             assert rule in s, f'Missing change-approval safeguard: {rule}'
-          for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU must not address VIKARI BHAI','PIKU must not address VIKARI BHAI as “বাবা”']:
+          for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU addresses MIRA as “মা” or “আম্মু”','VIKARI BHAI is not PIKU’s father']:
             assert rule in s, f'Missing production quality guardrail: {rule}'
           print('Character Manager governance: PASS — read-only UI, approval safeguards and canonical library policy verified')
           print('AI prompt guardrails: PASS — photorealistic human-only style, no text/watermarks and instrumental-only audio policy verified')
