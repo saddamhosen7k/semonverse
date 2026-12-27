@@ -1044,7 +1044,8 @@ function storyBreakdownAudit(story,scenes){
   }
  }
  const sentences=section.text.split(/(?<=[.!?।])\s+|\n+/).map(x=>normalizeStoryEvidence(x)).filter(x=>x.length>=12);
- for(const sentence of sentences)if(!allExcerpts.some(excerpt=>excerpt.includes(sentence)))failures.push('A COMPLETE STORY passage is not represented in any SOURCE STORY BEATS field: '+sentence.slice(0,90));
+ const representedStory=allExcerpts.join('');
+ for(const sentence of sentences)if(!representedStory.includes(sentence))failures.push('A COMPLETE STORY passage is missing or out of order across SOURCE STORY BEATS fields: '+sentence.slice(0,90));
  return{ready:failures.length===0,error:failures.slice(0,6).join(' '),failures};
 }
 
