@@ -309,7 +309,7 @@ jobs:
               const narrative=(story.match(/COMPLETE STORY:([\s\S]*?)\nEXACT DIALOGUE:/i)||[])[1]?.trim()||'';
               const completeTrace=h.storyBreakdownAudit(story,[{sourceStoryBeats:narrative,dialogue:'NONE'}]);
               const partialTrace=h.storyBreakdownAudit(story,[{sourceStoryBeats:narrative.split('. ')[0],dialogue:'NONE'}]);
-              const dialogueTraceStory='STORY TITLE: Dialogue Trace\\nCOMPLETE STORY: VIKARI BHAI says সবাই ভালো আছি!\\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই ভালো আছি!';
+              const dialogueTraceStory='STORY TITLE: Dialogue Trace\nCOMPLETE STORY: VIKARI BHAI says সবাই ভালো আছি!\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই ভালো আছি!';
               const dialogueLine='CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই ভালো আছি!';
               const dialogueTraceGood=h.storyBreakdownAudit(dialogueTraceStory,[{sourceStoryBeats:'VIKARI BHAI says সবাই ভালো আছি!',dialogue:dialogueLine}]);
               const dialogueTraceMissing=h.storyBreakdownAudit(dialogueTraceStory,[{sourceStoryBeats:'VIKARI BHAI says সবাই ভালো আছি!',dialogue:'NONE'}]);
