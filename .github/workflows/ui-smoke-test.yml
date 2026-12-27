@@ -266,7 +266,7 @@ jobs:
               const zubi=chars.find(c=>c.id==='CHAR-003');
               const invalid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: বাবা, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
               const valid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-009 | VOICE-009 | PIKU: শেরু ভাই, আমি তো কিছুই করিনি!'}, {characters:[piku,sheru],voices});
-              const familyValid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-003 | VOICE-003 | ZUHI: বাবা, আমি এসেছি!'}, {characters:[zubi,sheru],voices});
+              const familyValid=window.__semonVerseTestHooks.bengaliDialogueAudit({dialogue:'CHAR-003 | VOICE-003 | ZUHI VIKARI: বাবা, আমি এসেছি!'}, {characters:[zubi,sheru],voices});
               return {invalid:invalid.blocking,valid:valid.blocking,familyValid:familyValid.blocking};
             });
             if(!relationshipAudit.invalid.some(x=>x.includes('must not address VIKARI BHAI'))) throw new Error('Relationship audit failed to block PIKU calling VIKARI BHAI “বাবা”');
