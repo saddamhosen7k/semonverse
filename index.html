@@ -936,7 +936,6 @@ async function copy(t,msg){try{await navigator.clipboard.writeText(t);notify(msg
  if(!String(e.story||'').trim())return{ready:false,error:'Paste the complete story first.'};
  if(e.approvedStoryMode!==state.activeMode||e.approvedStorySnapshot!==e.story)return{ready:false,error:'Approve the current exact story with APPROVE STORY. Any story edit requires fresh approval.'};
  if(state.activeMode==='viral'){const audit=viralStoryReadiness(e.story);if(!audit.ready)return{ready:false,error:'Viral story is incomplete: '+audit.missing.join(', ')};}
- if(state.activeMode==='episode'){const section=extractCompleteStoryEvidence(e.story);if(!section.found||!section.text)return{ready:false,error:'The approved story has no readable COMPLETE STORY section. Add the exact COMPLETE STORY heading, place the full narrative beneath it, then approve the story again.'};}
  if(state.activeMode==='episode'&&(!e.seriesContinuityApproved||e.seriesContinuitySnapshot!==String(e.seriesMemory||'')))return{ready:false,error:'Confirm the first-episode status or verify the latest approved Episode Handoff, then approve the story again.'};
  if(state.activeMode==='episode'&&Number(e.number||1)>1&&(!String(e.seriesMemory||'').trim()||/^USER CONFIRMED: EPISODE 1\b/i.test(String(e.seriesMemory||''))))return{ready:false,error:'A later episode requires its latest approved Episode Handoff. Do not reuse the first-episode confirmation.'};
  return{ready:true,error:''};
