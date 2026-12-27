@@ -306,6 +306,9 @@ jobs:
               const duplicateHeading=h.viralStoryReadiness(story.replace('CAST: MIRA','CAST: MIRA\nCAST: DUPLICATE'));
               const ambiguousRuntime=h.viralStoryReadiness(story.replace('SELECTED RUNTIME: 30 seconds','SELECTED RUNTIME: 30–45 seconds'));
               const flexibleHeading=h.parseBreakdown('SCENE 1 - Flexible heading\nDURATION: EXACTLY 15 SECONDS\nACTION: A character enters.')[0];
+              const narrative=(story.match(/COMPLETE STORY:([\s\S]*?)\nEXACT DIALOGUE:/i)||[])[1]?.trim()||'';
+              const completeTrace=h.storyBreakdownAudit(story,[{sourceStoryBeats:narrative,dialogue:'NONE'}]);
+              const partialTrace=h.storyBreakdownAudit(story,[{sourceStoryBeats:narrative.split('. ')[0],dialogue:'NONE'}]);
               const guestScene={startState:'Guest Rabbit stands beside the oak desk; the silver key rests on it.',action:'The guest rabbit returns the silver key.',props:'One silver key.',expressions:'Careful and relieved.',dialogue:'GUEST-CHAR-S01-001 | GUEST-VOICE-S01-001 | Guest Rabbit: চাবিটা এখানে রাখছি।',camera:'Medium shot.',continuity:'Guest Rabbit ends beside the oak desk; the key rests on the desk.',characterLog:'GUEST-CHAR-S01-001 — Guest Rabbit, adult rabbit guest. GUEST-VOICE-S01-001 — clear Bangladesh Bengali female guest voice.',locationId:'LOC-001',guestCharacterIds:['GUEST-CHAR-S01-001'],guestVoiceIds:['GUEST-VOICE-S01-001']};
               const validGuest=h.sceneReadiness(guestScene);
               const wrongScope=h.sceneReadiness({...guestScene,characterLog:guestScene.characterLog.replaceAll('S01','E01'),dialogue:guestScene.dialogue.replaceAll('S01','E01'),guestCharacterIds:['GUEST-CHAR-E01-001'],guestVoiceIds:['GUEST-VOICE-E01-001']});
@@ -318,7 +321,7 @@ jobs:
               // Regression: the next scene's frame-0 state must match the previous scene's exact ending state.
               const continuityGood=h.continuitySequenceAudit([{continuity:'MIRA ends beside the oak desk; the silver key remains on the desk.'},{startState:'MIRA ends beside the oak desk; the silver key remains on the desk.'}]);
               const continuityBad=h.continuitySequenceAudit([{continuity:'MIRA ends beside the oak desk; the silver key remains on the desk.'},{startState:'MIRA starts at the village gate; no key is visible.'}]);
-              return {validStory,incompleteStory,emptySection,emptyNarrative,duplicateHeading,ambiguousRuntime,flexibleHeading,validGuest,wrongScope,unknownCore,noContinuity,validTime,invalidTime,parsedGuest:parsedGuest[0],continuityGood,continuityBad};
+              return {validStory,incompleteStory,emptySection,emptyNarrative,duplicateHeading,ambiguousRuntime,flexibleHeading,completeTrace,partialTrace,validGuest,wrongScope,unknownCore,noContinuity,validTime,invalidTime,parsedGuest:parsedGuest[0],continuityGood,continuityBad};
             },approvedStory);
             if(!preflightAudit.validStory.ready||preflightAudit.validStory.runtime!==30) throw new Error('Viral story completeness/runtime preflight failed: '+JSON.stringify(preflightAudit.validStory));
             if(preflightAudit.incompleteStory.ready) throw new Error('Viral story preflight accepted an incomplete story outline');
@@ -326,6 +329,7 @@ jobs:
             if(preflightAudit.duplicateHeading.ready) throw new Error('Viral story preflight accepted a duplicate required heading');
             if(preflightAudit.ambiguousRuntime.ready) throw new Error('Viral story preflight accepted an ambiguous 30–45 second runtime range');
             if(!preflightAudit.flexibleHeading||preflightAudit.flexibleHeading.number!==1) throw new Error('Scene parser did not tolerate a single-digit scene number and hyphen separator');
+            if(!preflightAudit.completeTrace.ready||preflightAudit.partialTrace.ready) throw new Error('Story-to-breakdown trace did not distinguish complete narrative coverage from a missing passage');
             if(!preflightAudit.validGuest.ready) throw new Error('Correct short-scoped guest IDs were not accepted: '+JSON.stringify(preflightAudit.validGuest.blocking));
             if(!preflightAudit.wrongScope.blocking.some(x=>x.includes('wrong scope'))) throw new Error('Wrong Episode-scoped guest IDs were accepted in Viral mode');
             if(!preflightAudit.unknownCore.blocking.some(x=>x.includes('Unapproved or unknown core Character ID'))) throw new Error('Unknown permanent Character ID was not blocked');
