@@ -139,7 +139,7 @@ jobs:
             if(!(await page.locator('#approveStory').innerText()).includes('STORY APPROVED')) throw new Error('Episode story approval did not persist');
 
             await page.locator('#breakdownBox summary').click();
-            await page.evaluate(()=>navigator.clipboard.writeText('SCENE 01 — Opening\nCHARACTER IDS: CHAR-008\nVOICE IDS: NONE\nLOCATION ID: LOC-001\nDURATION: EXACTLY 15 SECONDS\nSOURCE STORY BEATS: MIRA enters the quiet village archive, notices a silver key on the oak desk\nCHARACTER LOG: CHAR-008 MIRA — approved permanent human identity.\nSTART STATE: MIRA stands at the archive entrance; the silver key rests on the oak desk.\nACTION: MIRA enters a quiet library.\nPROPS: The silver key is not yet shown as missing.\nThe key remains on the oak desk.\nEXPRESSIONS: MIRA looks curious, not frightened.\nDIALOGUE: No dialogue.\nCAMERA: Wide shot.\nCONTINUITY: MIRA ends beside the oak desk; the silver key remains on the desk in its original position.'));
+            await page.evaluate(()=>navigator.clipboard.writeText('SCENE 01 — Opening\nCHARACTER IDS: CHAR-008\nVOICE IDS: NONE\nLOCATION ID: LOC-001\nDURATION: EXACTLY 15 SECONDS\nSOURCE STORY BEATS: MIRA enters the quiet village archive, notices a silver key on the oak desk, carefully picks it up, realizes it belongs in the archive box, and returns it to the same place. She smiles with relief.\nCHARACTER LOG: CHAR-008 MIRA — approved permanent human identity.\nSTART STATE: MIRA stands at the archive entrance; the silver key rests on the oak desk.\nACTION: MIRA enters a quiet library.\nPROPS: The silver key is not yet shown as missing.\nThe key remains on the oak desk.\nEXPRESSIONS: MIRA looks curious, not frightened.\nDIALOGUE: No dialogue.\nCAMERA: Wide shot.\nCONTINUITY: MIRA ends beside the oak desk; the silver key remains on the desk in its original position.'));
             await page.locator('#pasteBreakdown').click();
             await page.waitForFunction(()=>document.querySelector('#breakdownInput').value.includes('SCENE 01'));
 
@@ -301,6 +301,7 @@ jobs:
               const incompleteStory=h.viralStoryReadiness('শুধু একটি অসম্পূর্ণ গল্পের ধারণা।');
               const emptySection=h.viralStoryReadiness(story.replace(/CAST:[^\n]*/,'CAST:'));
               const emptyNarrative=h.viralStoryReadiness(story.replace(/COMPLETE STORY:[\s\S]*?(?=\nEXACT DIALOGUE:)/,'COMPLETE STORY:'));
+              const duplicateHeading=h.viralStoryReadiness(story.replace('CAST: VIKARI BHAI','CAST: VIKARI BHAI\\nCAST: DUPLICATE'));
               const flexibleHeading=h.parseBreakdown('SCENE 1 - Flexible heading\\nDURATION: EXACTLY 15 SECONDS\\nACTION: A character enters.')[0];
               const guestScene={startState:'Guest Rabbit stands beside the oak desk; the silver key rests on it.',action:'The guest rabbit returns the silver key.',props:'One silver key.',expressions:'Careful and relieved.',dialogue:'GUEST-CHAR-S01-001 | GUEST-VOICE-S01-001 | Guest Rabbit: চাবিটা এখানে রাখছি।',camera:'Medium shot.',continuity:'Guest Rabbit ends beside the oak desk; the key rests on the desk.',characterLog:'GUEST-CHAR-S01-001 — Guest Rabbit, adult rabbit guest. GUEST-VOICE-S01-001 — clear Bangladesh Bengali female guest voice.',locationId:'LOC-001',guestCharacterIds:['GUEST-CHAR-S01-001'],guestVoiceIds:['GUEST-VOICE-S01-001']};
               const validGuest=h.sceneReadiness(guestScene);
@@ -314,11 +315,12 @@ jobs:
               // Regression: the next scene's frame-0 state must match the previous scene's exact ending state.
               const continuityGood=h.continuitySequenceAudit([{continuity:'MIRA ends beside the oak desk; the silver key remains on the desk.'},{startState:'MIRA ends beside the oak desk; the silver key remains on the desk.'}]);
               const continuityBad=h.continuitySequenceAudit([{continuity:'MIRA ends beside the oak desk; the silver key remains on the desk.'},{startState:'MIRA starts at the village gate; no key is visible.'}]);
-              return {validStory,incompleteStory,emptySection,emptyNarrative,flexibleHeading,validGuest,wrongScope,unknownCore,noContinuity,validTime,invalidTime,parsedGuest:parsedGuest[0],continuityGood,continuityBad};
+              return {validStory,incompleteStory,emptySection,emptyNarrative,duplicateHeading,flexibleHeading,validGuest,wrongScope,unknownCore,noContinuity,validTime,invalidTime,parsedGuest:parsedGuest[0],continuityGood,continuityBad};
             },approvedStory);
             if(!preflightAudit.validStory.ready||preflightAudit.validStory.runtime!==30) throw new Error('Viral story completeness/runtime preflight failed: '+JSON.stringify(preflightAudit.validStory));
             if(preflightAudit.incompleteStory.ready) throw new Error('Viral story preflight accepted an incomplete story outline');
             if(preflightAudit.emptySection.ready||preflightAudit.emptyNarrative.ready) throw new Error('Viral story preflight accepted an empty required section or empty COMPLETE STORY narrative');
+            if(preflightAudit.duplicateHeading.ready) throw new Error('Viral story preflight accepted a duplicate required heading');
             if(!preflightAudit.flexibleHeading||preflightAudit.flexibleHeading.number!==1) throw new Error('Scene parser did not tolerate a single-digit scene number and hyphen separator');
             if(!preflightAudit.validGuest.ready) throw new Error('Correct short-scoped guest IDs were not accepted: '+JSON.stringify(preflightAudit.validGuest.blocking));
             if(!preflightAudit.wrongScope.blocking.some(x=>x.includes('wrong scope'))) throw new Error('Wrong Episode-scoped guest IDs were accepted in Viral mode');
