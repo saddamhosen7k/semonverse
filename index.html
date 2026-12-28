@@ -1035,7 +1035,8 @@ function storyBreakdownAudit(story,scenes){
   if(!excerpts.length)failures.push(label+' SOURCE STORY BEATS is empty. Add at least one exact narrative excerpt copied from COMPLETE STORY.');
   for(const excerpt of excerpts){
    const q=normalizeStoryEvidence(excerpt);
-   if(q.length<12){failures.push(label+' SOURCE STORY BEATS is too short (minimum 12 meaningful characters): '+excerpt.slice(0,100));continue;}
+   const wholeSentence=q.length>0&&sourceRaw.split(/\n|(?<=[।.!?…])[ \t]+/).some(x=>x.trim().replace(/^[\s*_\-'“”"‘’]+|[\s*_'“”"‘’]+$/g,'')===excerpt);
+    if(q.length<12&&!wholeSentence){failures.push(label+' SOURCE STORY BEATS is too short (minimum 12 meaningful characters): '+excerpt.slice(0,100));continue;}
    if(!sourceRaw.includes(excerpt))failures.push(label+' SOURCE STORY BEATS must be copied verbatim as an exact continuous excerpt from COMPLETE STORY, preserving wording, capitalization and punctuation: "'+excerpt.slice(0,160)+(excerpt.length>160?'…':'')+'"');
   }
   const dialogue=String(scene.dialogue||'').trim();
