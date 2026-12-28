@@ -240,27 +240,32 @@ jobs:
             // Episode Handoff is auto-loaded from saved continuity data; it is never manually pasted.
             const handoffTest='EPISODE HANDOFF QA — Mira ended beside the village gate; the silver key remains on the oak desk.';
             if(await page.locator('#copyHandoff').evaluate(el=>!el.hidden) || await page.locator('#clearHandoff').evaluate(el=>!el.hidden)) throw new Error('COPY HANDOFF and CLEAR must be hidden when the saved Episode Handoff is empty');
-            await page.evaluate(t=>{
-              const key='animalverseStudio_premium_v2';
-              const d=JSON.parse(localStorage.getItem(key)||'{}');
+            const handoffSnapshot=await page.evaluate(t=>{
+              const key='animalverseStudio_premium_v2',d=JSON.parse(localStorage.getItem(key)||'{}');
               const e=d.episodes?.find(x=>x.id===d.activeId);
               if(!e) throw new Error('No active Episode available for Handoff test');
               e.seriesMemory=t;
               d.ui={...(d.ui||{}),updatedAt:Date.now()};
-              localStorage.setItem(key,JSON.stringify(d));
+              return JSON.stringify(d);
             },handoffTest);
-            await page.reload();
-            await page.waitForFunction(t=>document.querySelector('#handoffInput')?.value===t,handoffTest);
-            if(await page.locator('#copyHandoff').evaluate(el=>el.hidden) || await page.locator('#clearHandoff').evaluate(el=>el.hidden)) throw new Error('COPY HANDOFF and CLEAR must be visible when saved Episode Handoff text exists');
-            await page.locator('#copyHandoff').click();
-            if(await page.evaluate(()=>navigator.clipboard.readText())!==handoffTest) throw new Error('COPY HANDOFF did not copy the complete saved Episode Handoff');
-            await page.locator('#copyStarter').click();
-            const handoffStarter=await page.evaluate(()=>navigator.clipboard.readText());
+            // Use an isolated browser context so the main page's autosave timer cannot overwrite the seeded fixture.
+            const handoffContext=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
+            const handoffPage=await handoffContext.newPage();
+            handoffPage.on('dialog',dialog=>dialog.accept());
+            await handoffPage.addInitScript(({key,snapshot})=>localStorage.setItem(key,snapshot),{key:'animalverseStudio_premium_v2',snapshot:handoffSnapshot});
+            await handoffPage.goto('http://127.0.0.1:4173/index.html');
+            await handoffPage.waitForFunction(t=>document.querySelector('#handoffInput')?.value===t,handoffTest);
+            if(await handoffPage.locator('#copyHandoff').evaluate(el=>el.hidden) || await handoffPage.locator('#clearHandoff').evaluate(el=>el.hidden)) throw new Error('COPY HANDOFF and CLEAR must be visible when saved Episode Handoff text exists');
+            await handoffPage.locator('#copyHandoff').click();
+            if(await handoffPage.evaluate(()=>navigator.clipboard.readText())!==handoffTest) throw new Error('COPY HANDOFF did not copy the complete saved Episode Handoff');
+            await handoffPage.locator('#copyStarter').click();
+            const handoffStarter=await handoffPage.evaluate(()=>navigator.clipboard.readText());
             if(!handoffStarter.includes(handoffTest)) throw new Error('Episode COPY STARTER did not include the saved optional Episode Handoff context');
-            await page.locator('#clearHandoff').evaluate(el=>el.click());
-            await page.waitForFunction(()=>document.querySelector('#handoffInput')?.value==='');
-            await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');return d.episodes?.find(e=>e.id===d.activeId)?.seriesMemory==='' });
-            if(await page.locator('#copyHandoff').evaluate(el=>!el.hidden) || await page.locator('#clearHandoff').evaluate(el=>!el.hidden)) throw new Error('COPY HANDOFF and CLEAR must hide again after clearing saved Handoff');
+            await handoffPage.locator('#clearHandoff').click();
+            await handoffPage.waitForFunction(()=>document.querySelector('#handoffInput')?.value==='');
+            await handoffPage.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');return d.episodes?.find(e=>e.id===d.activeId)?.seriesMemory==='' });
+            if(await handoffPage.locator('#copyHandoff').evaluate(el=>!el.hidden) || await handoffPage.locator('#clearHandoff').evaluate(el=>!el.hidden)) throw new Error('COPY HANDOFF and CLEAR must hide again after clearing saved Handoff');
+            await handoffContext.close();
             console.log('PASS: EPISODE HANDOFF — auto-loaded saved context copies exactly; COPY/CLEAR hide when empty and show when populated');
 
             // Explicit Episode-mode COPY VIDEO PROMPT test: open scene view, paste a valid prompt, then copy it back.
