@@ -1107,6 +1107,29 @@ jobs:
           }
           await syncContext.close();
           console.log('PASS: CONTINUITY AUTO SYNC — 16 and 35 scenes, repeated BUILD keeps saved prompts');
+          // Regression: new locations and guests are registered once and survive reload and repeated BUILD.
+          const assetContext=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
+          const asset=await assetContext.newPage();
+          asset.on('pageerror',e=>errors.push('ASSET: '+e.message));
+          await asset.goto('http://127.0.0.1:4173/index.html');
+          await asset.locator('#episodeSelect').selectOption('mode:episode');
+          const line='A stranger walks into the hidden chamber.';
+          await asset.evaluate(t=>navigator.clipboard.writeText(t),'COMPLETE STORY: '+line);
+          await asset.locator('#pasteStory').click();
+          const two=['LOCATION: Secret Room','LOCATION ID: LOC-050 — Glass Cave'].map((loc,i)=>['SCENE 0'+(i+1)+' — New',loc,'DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: '+line,'CHARACTER LOG: Rahim — a stranger','ACTION: Rahim walks in.'].join('\n')).join('\n');
+          await asset.evaluate(t=>navigator.clipboard.writeText(t),two);
+          await asset.locator('#pasteBreakdown').evaluate(el=>el.click());
+          await asset.waitForFunction(t=>document.querySelector('#breakdownInput').value===t,two);
+          const project=()=>asset.evaluate(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2'));return d.episodes.find(e=>e.id===d.activeId)});
+          await asset.locator('#buildScenes').click();
+          if((await project()).scenes.length!==2) throw new Error('New assets blocked BUILD: '+await asset.locator('#toast').innerText());
+          await asset.reload();
+          await asset.locator('#storyTab').click();
+          await asset.locator('#buildScenes').click();
+          const after=await project();
+          if(after.scenes.length!==2||after.guests.length!==1||after.locations.filter(l=>l.name==='Secret Room'||l.id==='LOC-050').length!==2) throw new Error('New assets were lost or duplicated');
+          await assetContext.close();
+          console.log('PASS: NEW ASSETS — new locations and guest saved once, survive reload');
             await qa.close();
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
