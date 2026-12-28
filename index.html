@@ -482,7 +482,7 @@ const r=resolveSceneLocks(s),warnings=[],blocking=[];
 const characterLog=String(s.characterLog||'').trim(),props=String(s.props||'').trim(),expressions=String(s.expressions||'').trim();
 if(!String(s.action||s.story||'').trim())blocking.push('ACTION is missing; every scene needs a clear visual action.');
 if(!characterLog)blocking.push('CHARACTER LOG is missing; list every visible character and guest, or write NONE.');
-else if(!r.characters.length&&!r.guestCharacterIds.length&&!/\bNONE\b/i.test(characterLog))blocking.push('No approved core or correctly scoped guest character was resolved from CHARACTER LOG.');
+else if(!r.characters.length&&!r.guestCharacterIds.length&&!/\bNONE\b/i.test(characterLog))blocking.push('No approved core or correctly scoped guest character was resolved from CHARACTER LOG. Parsed CHARACTER LOG: \"'+characterLog.replace(/\s+/g,' ').slice(0,220)+'\". Use an approved ID such as CHAR-001 or the exact approved character name.');
 for(const id of r.unknownCharacterIds)blocking.push('Unapproved or unknown core Character ID: '+id);
 for(const id of r.unknownVoiceIds)blocking.push('Unapproved or unknown core Voice ID: '+id);
 for(const id of r.unknownLocationIds)blocking.push('Unapproved or unknown Location ID: '+id);
@@ -947,7 +947,8 @@ for(const raw of lines){
  if((m=line.match(/^(?:VOICES?|VOICE IDS?|VOICE MAP)\s*:\s*(.*)$/i))){section='voices';for(const id of m[1].match(/VOICE-\d{3}/gi)||[])cur.voiceIds.push(id.toUpperCase());for(const id of m[1].match(/GUEST-VOICE-[SE]\d{2}-\d{3}/gi)||[])cur.guestVoiceIds.push(id.toUpperCase());continue}
  if((m=line.match(/^(?:APPROVED\s+)?LOCATION(?:\s+ID|\s+IDS)?\s*:\s*(.*)$/i))){section='location';for(const id of m[1].match(/LOC-\d{3}/gi)||[])cur.locationIds.push(id.toUpperCase());continue}
  if((m=line.match(/^DURATION\s*:\s*(.*)$/i))){cur.durationLineCount++;cur.durationRaw=m[1].trim();const d=m[1].match(/(?:EXACTLY\s*)?(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b/i);if(d)cur.duration=d[1];section='';continue}
- if((m=line.match(/^CHARACTER\s+LOG(?:\s*\([^)]*\))?\s*[:—–-]\s*(.*)$/i))){cur.characterLog=m[1].trim();section='characterLog';continue}
+ if(/^CHARACTER\s+LOG(?:\s*\([^)]*\))?$/i.test(line)){cur.characterLog='';section='characterLog';continue}
+ if((m=line.match(/^(?:CHARACTER\s+LOG|VISIBLE\s+CHARACTERS?|ON[- ]SCREEN\s+CHARACTERS?)(?:\s*\([^)]*\))?\s*[:—–-]\s*(.*)$/i))){cur.characterLog=m[1].trim();section='characterLog';continue}
  if((m=line.match(/^(?:SCENE\s+)?ACTION(?:\s*(?:[—–-]|&)\s*[^:]*)?\s*:\s*(.*)$/i))){cur.action=m[1].trim();section='action';continue}
  if((m=line.match(/^(?:DIALOGUE(?:\s*\/\s*SPEAKER)?|SPEAKER)(?:\s*[—–-]\s*[^:]*)?\s*:\s*(.*)$/i))){cur.dialogue=m[1].trim();section='dialogue';continue}
  if((m=line.match(/^CAMERA\s*:\s*(.*)$/i))){cur.camera=m[1].trim();section='camera';continue}
