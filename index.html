@@ -1024,7 +1024,7 @@ function extractNamedStorySection(story,label){
 }
 
 function storyBreakdownAudit(story,scenes){
- const wholeSource=normalizeStoryEvidence(story),section=extractCompleteStoryEvidence(story),source=normalizeStoryEvidence(section.text),failures=[];
+ const wholeSource=normalizeStoryEvidence(story),section=extractCompleteStoryEvidence(story),sourceRaw=String(section.text||''),source=normalizeStoryEvidence(sourceRaw),failures=[];
  if(!wholeSource)return{ready:false,error:'The story is empty.'};
  if(!source)return{ready:false,error:'COMPLETE STORY section is empty. Add the approved narrative under COMPLETE STORY before building.'};
  for(let i=0;i<(scenes||[]).length;i++){
@@ -1034,7 +1034,7 @@ function storyBreakdownAudit(story,scenes){
   for(const excerpt of excerpts){
    const q=normalizeStoryEvidence(excerpt);
    if(q.length<12){failures.push(label+' SOURCE STORY BEATS is too short (minimum 12 meaningful characters): '+excerpt.slice(0,100));continue;}
-   if(!source.includes(q))failures.push(label+' SOURCE STORY BEATS is not an exact continuous excerpt from COMPLETE STORY: "'+excerpt.slice(0,160)+(excerpt.length>160?'…':'')+'"');
+   if(!sourceRaw.includes(excerpt))failures.push(label+' SOURCE STORY BEATS must be copied verbatim as an exact continuous excerpt from COMPLETE STORY, preserving wording, capitalization and punctuation: "'+excerpt.slice(0,160)+(excerpt.length>160?'…':'')+'"');
   }
   const dialogue=String(scene.dialogue||'').trim();
   if(dialogue&&!/^(?:NONE|SILENT SCENE|NO DIALOGUE)\b/i.test(dialogue))for(const line of dialogue.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){const m=line.match(/:\s*(.+)$/);if(m){const spoken=normalizeStoryEvidence(m[1]);if(spoken.length>2&&!wholeSource.includes(spoken))failures.push(label+' dialogue is not found in the story: '+m[1].slice(0,100));}}
