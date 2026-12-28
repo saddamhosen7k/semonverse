@@ -1075,7 +1075,26 @@ function storyBreakdownAudit(story,scenes){
   const spoken=normalizeStoryEvidence(text);if(!spoken)return null;
   return{identity:tagged?tagged[1].toUpperCase()+'|'+tagged[2].toUpperCase():'',spoken};
  };
- const approvedDialogue=approvedDialogueSection.split(/\r?\n/).map(parseDialogueRecord).filter(Boolean);
+ const parseDialogueRecords=sectionText=>{
+  const records=[],lines=String(sectionText||'').split(/\\r?\\n/);
+  let pendingSpeaker='';
+  for(const sourceLine of lines){
+   const raw=String(sourceLine||'').trim();
+   if(!raw)continue;
+   const speakerOnly=raw.match(/^([^:|]{1,100}):\\s*$/);
+   if(speakerOnly){pendingSpeaker=speakerOnly[1].trim();continue}
+   if(pendingSpeaker){
+    const combined=parseDialogueRecord(pendingSpeaker+': '+raw);
+    if(combined)records.push(combined);
+    pendingSpeaker='';
+    continue;
+   }
+   const parsed=parseDialogueRecord(raw);
+   if(parsed)records.push(parsed);
+  }
+  return records;
+ };
+ const approvedDialogue=parseDialogueRecords(approvedDialogueSection);
  const sceneDialogue=(scenes||[]).flatMap(scene=>String(scene.dialogue||'').split(/\r?\n/).map(parseDialogueRecord).filter(Boolean));
  const unmatchedSceneDialogue=sceneDialogue.slice();
  for(const line of approvedDialogue){
