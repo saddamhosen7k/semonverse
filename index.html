@@ -947,13 +947,14 @@ for(const raw of lines){
  if(h){finish();cur={number:Number(h[1]),title:h[2].trim(),story:'',action:'',startState:'',props:'',expressions:'',notes:'',dialogue:'',camera:'',continuity:'',characterLog:'',sourceStoryBeats:'',characterIds:[],voiceIds:[],locationIds:[],guestCharacterIds:[],guestVoiceIds:[],duration:'',durationLineCount:0,durationRaw:''};section='action';continue}
  if(!cur)continue;
  let m;
+ if(section==='duration'&&line){section='';const v=line.match(/^(?:EXACTLY\s*)?(\d+(?:\.\d+)?)(?:\s*(?:seconds?|secs?|s))?\.?$/i);if(v){cur.durationRaw=line;cur.duration=v[1];continue}}
  if((m=line.match(/^TITLE\s*:\s*(.*)$/i))){if(m[1])cur.title=m[1].trim();continue}
  if((m=line.match(/^SOURCE STORY BEATS?\s*:\s*(.*)$/i))){cur.sourceStoryBeats=m[1].trim();section='sourceStoryBeats';continue}
  if(/^(?:PROJECT|EPISODE|SERIES|ASPECT RATIO|VISUAL STYLE|TOTAL SCENES|TOTAL RUNTIME|SCENE DURATION|VERIFICATION)\s*:/i.test(line))continue;
  if((m=line.match(/^(?:CHARACTERS?|CHARACTER IDS?|CAST IDS?)(?:\s*\([^)]*\))?\s*[:—–-]\s*(.*)$/i))){section='characters';for(const id of m[1].match(/CHAR-\d{3}/gi)||[])cur.characterIds.push(id.toUpperCase());for(const id of m[1].match(/VOICE-\d{3}/gi)||[])cur.voiceIds.push(id.toUpperCase());for(const id of m[1].match(/GUEST-CHAR-[SE]\d{2}-\d{3}/gi)||[])cur.guestCharacterIds.push(id.toUpperCase());continue}
  if((m=line.match(/^(?:VOICES?|VOICE IDS?|VOICE MAP)\s*:\s*(.*)$/i))){section='voices';for(const id of m[1].match(/VOICE-\d{3}/gi)||[])cur.voiceIds.push(id.toUpperCase());for(const id of m[1].match(/GUEST-VOICE-[SE]\d{2}-\d{3}/gi)||[])cur.guestVoiceIds.push(id.toUpperCase());continue}
  if((m=line.match(/^(?:APPROVED\s+)?LOCATION(?:\s+ID|\s+IDS)?\s*:\s*(.*)$/i))){section='location';for(const id of m[1].match(/LOC-\d{3}/gi)||[])cur.locationIds.push(id.toUpperCase());continue}
- if((m=line.match(/^DURATION\s*:\s*(.*)$/i))){cur.durationLineCount++;cur.durationRaw=m[1].trim();const d=m[1].match(/(?:EXACTLY\s*)?(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b/i);if(d)cur.duration=d[1];section='';continue}
+ if((m=line.match(/^DURATION\s*:\s*(.*)$/i))){cur.durationLineCount++;cur.durationRaw=m[1].trim();const d=m[1].match(/(?:EXACTLY\s*)?(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b/i)||m[1].trim().match(/^(?:EXACTLY\s*)?(\d+)\.?$/i);if(d)cur.duration=d[1];section=m[1].trim()?'':'duration';continue}
  if(/^CHARACTER\s+LOG(?:\s*\([^)]*\))?$/i.test(line)){cur.characterLog='';section='characterLog';continue}
  if((m=line.match(/^(?:CHARACTER\s+LOG|VISIBLE\s+CHARACTERS?|ON[- ]SCREEN\s+CHARACTERS?)(?:\s*\([^)]*\))?\s*[:—–-]\s*(.*)$/i))){cur.characterLog=m[1].trim();section='characterLog';continue}
  if((m=line.match(/^(?:SCENE\s+)?ACTION(?:\s*(?:[—–-]|&)\s*[^:]*)?\s*:\s*(.*)$/i))){cur.action=m[1].trim();section='action';continue}
