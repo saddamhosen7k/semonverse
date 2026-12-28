@@ -482,7 +482,7 @@ const r=resolveSceneLocks(s),warnings=[],blocking=[];
 const characterLog=String(s.characterLog||'').trim(),props=String(s.props||'').trim(),expressions=String(s.expressions||'').trim();
 if(!String(s.action||s.story||'').trim())blocking.push('ACTION is missing; every scene needs a clear visual action.');
 if(!characterLog)blocking.push('CHARACTER LOG is missing; list every visible character and guest, or write NONE.');
-else if(!r.characters.length&&!r.guestCharacterIds.length&&!/\bNONE\b/i.test(characterLog))blocking.push('No approved core or correctly scoped guest character was resolved from CHARACTER LOG. Parsed CHARACTER LOG: \"'+characterLog.replace(/\s+/g,' ').slice(0,220)+'\". Use an approved ID such as CHAR-001 or the exact approved character name.');
+else if(!r.characters.length&&!r.guestCharacterIds.length&&!(/\bNONE\b/i.test(characterLog)||/\bNO\s+(?:PHYSICALLY\s+)?VISIBLE\s+CHARACTERS?\b/i.test(characterLog)||/\bNO\s+CHARACTERS?\s+(?:ARE\s+)?VISIBLE\b/i.test(characterLog)||/\bENVIRONMENT[- ]ONLY\b/i.test(characterLog)))blocking.push('No approved core or correctly scoped guest character was resolved from CHARACTER LOG. Parsed CHARACTER LOG: \"'+characterLog.replace(/\s+/g,' ').slice(0,220)+'\". List approved visible character IDs/names, or explicitly state NONE / NO PHYSICALLY VISIBLE CHARACTERS for an environment-only shot.');
 for(const id of r.unknownCharacterIds)blocking.push('Unapproved or unknown core Character ID: '+id);
 for(const id of r.unknownVoiceIds)blocking.push('Unapproved or unknown core Voice ID: '+id);
 for(const id of r.unknownLocationIds)blocking.push('Unapproved or unknown Location ID: '+id);
