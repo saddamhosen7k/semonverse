@@ -735,6 +735,9 @@ jobs:
             await page.evaluate(()=>document.querySelector('[id="clearVideo"]')?.click());
             if(await page.locator('#videoPrompt').inputValue()!=='') throw new Error('CLEAR VIDEO did not empty the prompt');
             await page.locator('#storyTab').click();
+            // The earlier Story fixture is still populated, so CLEAR it before checking the PASTE control.
+            await page.locator('#clearStory').click();
+            await page.waitForFunction(()=>document.querySelector('#pasteStory')?.hidden===false);
             await page.evaluate(()=>navigator.clipboard.writeText('STORY CLEAR BUTTON TEST'));
             await page.locator('#pasteStory').click();
             await page.waitForFunction(()=>document.querySelector('#storyInput').value==='STORY CLEAR BUTTON TEST');
