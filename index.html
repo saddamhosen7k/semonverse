@@ -1025,6 +1025,9 @@ function extractNamedStorySection(story,label){
  return[inline,...lines.slice(at+1,end)].filter(Boolean).join('\n').trim();
 }
 
+// ignores only layout differences (line breaks, spaces, bold marks, quote style, Unicode form); words and punctuation must match
+function traceText(v){return String(v||'').normalize('NFC').replace(/\*\*|__|[\u200B-\u200D\uFEFF]/g,'').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim()}
+function traceMismatch(source,excerpt){let lo=0,hi=excerpt.length;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(source.includes(excerpt.slice(0,mid)))lo=mid;else hi=mid-1}return excerpt.slice(lo,lo+60)}
 function storyBreakdownAudit(story,scenes){
  const wholeSource=normalizeStoryEvidence(story),section=extractCompleteStoryEvidence(story),sourceRaw=String(section.text||''),source=normalizeStoryEvidence(sourceRaw),failures=[];
  if(!wholeSource)return{ready:false,error:'The story is empty.'};
@@ -1037,7 +1040,7 @@ function storyBreakdownAudit(story,scenes){
    const q=normalizeStoryEvidence(excerpt);
    const sceneBeatLength=excerpts.reduce((n,x)=>n+normalizeStoryEvidence(x).length,0);
     if(!q.length||(q.length<12&&sceneBeatLength<12)){failures.push(label+' SOURCE STORY BEATS is too short (minimum 12 meaningful characters): '+excerpt.slice(0,100));continue;}
-   if(!sourceRaw.includes(excerpt))failures.push(label+' SOURCE STORY BEATS must be copied verbatim as an exact continuous excerpt from COMPLETE STORY, preserving wording, capitalization and punctuation: "'+excerpt.slice(0,160)+(excerpt.length>160?'…':'')+'"');
+   if(!traceText(sourceRaw).includes(traceText(excerpt)))failures.push(label+' [মিল নেই এখান থেকে: '+traceMismatch(traceText(sourceRaw),traceText(excerpt))+']'+' SOURCE STORY BEATS must be copied verbatim as an exact continuous excerpt from COMPLETE STORY, preserving wording, capitalization and punctuation: "'+excerpt.slice(0,160)+(excerpt.length>160?'…':'')+'"');
   }
   const dialogue=String(scene.dialogue||'').trim();
   if(dialogue&&!/^(?:NONE|SILENT SCENE|NO DIALOGUE)\b/i.test(dialogue))for(const line of dialogue.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){const m=line.match(/:\s*(.+)$/);if(m){const spoken=normalizeStoryEvidence(m[1]);if(spoken.length>2&&!wholeSource.includes(spoken))failures.push(label+' dialogue is not found in the story: '+m[1].slice(0,100));}}
