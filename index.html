@@ -904,21 +904,21 @@ automaticAudioDirection([s.title, sceneSource].join('\n')),
 'ZERO-WASTE COMPRESSION: Remove only genuinely unnecessary, duplicated, repetitive or irrelevant wording. State each essential fact once where possible. Never weaken, omit, paraphrase, translate, reorder or invent essential information to save space. Compress generic boilerplate before scene-specific facts. Do not silently truncate. If essential content genuinely cannot fit under the hard ceiling after removing redundancy, do not pretend the prompt is complete.',
 '5,000-CHARACTER HARD CEILING: The complete final prompt, including all headings, spaces, punctuation and line breaks, MUST be no more than 5,000 JavaScript UTF-16 code units. Verify using JavaScript String.prototype.length semantics: place the entire final prompt in a JavaScript string named finalPrompt and check finalPrompt.length <= 5000. If it exceeds 5,000, remove only redundant wording and verify again. Never use byte count or Unicode code-point count as a substitute. Never claim a count or successful verification unless it was actually performed. If JavaScript execution is unavailable, do not falsely claim it was run; keep safely below the ceiling while preserving every essential detail.',
 'FINAL OUTPUT: Return ONLY the final ready-to-use integrated VIDEO + AUDIO prompt in plain text. Use concise section labels only when useful. No introduction, analysis, checklist, report, character-count statement, apology, summary, Markdown formatting, code fence, question or closing commentary. Output the prompt itself and nothing else.'].join('\n')
-}function dialogueNameKey(value){return String(value||'').normalize('NFKC').toLocaleUpperCase().replace(/[^A-Z0-9\\u0980-\\u09FF]+/g,'').trim()}
+}function dialogueNameKey(value){return String(value||'').normalize('NFKC').toLocaleUpperCase().replace(/[^A-Z0-9\u0980-\u09FF]+/g,'').trim()}
 function resolveDialogueSpeaker(name,project=ep()){
  const key=dialogueNameKey(name),pool=[...(CORE_CHARACTERS||[]),...((project&&project.characters)||[])],seen=new Set();
  for(const c of pool){const id=String(c.id||'').toUpperCase();if(!id||seen.has(id))continue;seen.add(id);if(dialogueNameKey(c.name)===key||dialogueNameKey(c.canonicalName)===key||dialogueNameKey(c.publicName)===key)return c}
  return null;
 }
 function normalizeBreakdownDialogueLine(line,project=ep()){
- const raw=String(line||'').trim().replace(/^\\s*(?:[-*+]|\\d+[.)])\\s*/,'');
- if(!raw||/^(?:NONE|SILENT SCENE|NO DIALOGUE)\\b/i.test(raw))return raw;
- let m=raw.match(/^((?:CHAR-\\d{3}|GUEST-CHAR-[SE]\\d{2}-\\d{3}))\\s*[|/]\\s*((?:VOICE-\\d{3}|GUEST-VOICE-[SE]\\d{2}-\\d{3}))\\s*[|/]\\s*([^:]{1,80}):\\s*(.+)$/i);
+ const raw=String(line||'').trim().replace(/^\s*(?:[-*+]|\d+[.)])\s*/,'');
+ if(!raw||/^(?:NONE|SILENT SCENE|NO DIALOGUE)\b/i.test(raw))return raw;
+ let m=raw.match(/^((?:CHAR-\d{3}|GUEST-CHAR-[SE]\d{2}-\d{3}))\s*[|/]\s*((?:VOICE-\d{3}|GUEST-VOICE-[SE]\d{2}-\d{3}))\s*[|/]\s*([^:]{1,80}):\s*(.+)$/i);
  if(m)return m[1].toUpperCase()+' | '+m[2].toUpperCase()+' | '+m[3].trim()+': '+m[4].trim();
- m=raw.match(/^((?:CHAR-\\d{3}|GUEST-CHAR-[SE]\\d{2}-\\d{3}))\\s*[|/]\\s*([^:]{1,80}):\\s*(.+)$/i);
+ m=raw.match(/^((?:CHAR-\d{3}|GUEST-CHAR-[SE]\d{2}-\d{3}))\s*[|/]\s*([^:]{1,80}):\s*(.+)$/i);
  if(m){const c=project?.characters?.find(x=>String(x.id||'').toUpperCase()===m[1].toUpperCase())||CORE_CHARACTERS.find(x=>x.id===m[1].toUpperCase());const v=String(c?.voiceId||'').toUpperCase();if(v)return m[1].toUpperCase()+' | '+v+' | '+String(c.name||m[2]).trim()+': '+m[3].trim()}
- m=raw.match(/^([^:|]{1,80})\\s*:\\s*(.+)$/);
- if(!m)m=raw.match(/^([^|]{1,80})\\s*[—–-]\\s*(.+)$/);
+ m=raw.match(/^([^:|]{1,80})\s*:\s*(.+)$/);
+ if(!m)m=raw.match(/^([^|]{1,80})\s*[—–-]\s*(.+)$/);
  if(m){const c=resolveDialogueSpeaker(m[1],project);if(c&&c.voiceId)return String(c.id).toUpperCase()+' | '+String(c.voiceId).toUpperCase()+' | '+String(c.name).trim()+': '+m[2].trim()}
  return raw;
 }
@@ -926,7 +926,7 @@ function parseBreakdown(txt){
 const lines=String(txt||'').replace(/\r/g,'').split('\n'),out=[];
 let cur=null,section='',inTimeline=false;
 const add=(key,value)=>{if(!value||!cur)return;cur[key]=(cur[key]?cur[key]+'\n':'')+value};
-const finish=()=>{if(!cur)return;cur.story=(cur.action||'').trim();cur.dialogue=String(cur.dialogue||'').split(/\\r?\\n/).map(x=>normalizeBreakdownDialogueLine(x)).join('\\n');for(const key of ['characterIds','voiceIds','locationIds','guestCharacterIds','guestVoiceIds'])cur[key]=[...new Set(cur[key]||[])];out.push(cur);cur=null;section=''};
+const finish=()=>{if(!cur)return;cur.story=(cur.action||'').trim();cur.dialogue=String(cur.dialogue||'').split(/\r?\n/).map(x=>normalizeBreakdownDialogueLine(x)).join('\n');for(const key of ['characterIds','voiceIds','locationIds','guestCharacterIds','guestVoiceIds'])cur[key]=[...new Set(cur[key]||[])];out.push(cur);cur=null;section=''};
 for(const raw of lines){
  const rawTrimmed=raw.trim();
  if(/^\x60{3}/.test(rawTrimmed))continue;
@@ -1066,11 +1066,11 @@ function storyBreakdownAudit(story,scenes){
  }
  const approvedDialogueSection=extractNamedStorySection(story,'EXACT DIALOGUE');
  const parseDialogueRecord=line=>{
-  let raw=String(line||'').trim().replace(/^\\s*(?:[-*+]|\\d+[.)])\\s*/,'');
-  if(!raw||/^(?:NONE|SILENT SCENE|NO DIALOGUE|SILENT STORY)\\b/i.test(raw))return null;
-  raw=raw.replace(/^\\*\\*(.*?)\\*\\*$/,'$1').replace(/^["“”‘’]+|["“”‘’]+$/g,'').trim();
-  const tagged=raw.match(/^((?:CHAR-\\d{3}|GUEST-CHAR-[SE]\\d{2}-\\d{3}))\\s*[|/]\\s*((?:VOICE-\\d{3}|GUEST-VOICE-[SE]\\d{2}-\\d{3}))\\s*[|/]\\s*([^:]{1,80}):\\s*(.+)$/i);
-  const simple=raw.match(/^[^:|]{1,100}\\s*:\\s*(.+)$/)||raw.match(/^[^|]{1,100}\\s*[—–-]\\s*(.+)$/);
+  let raw=String(line||'').trim().replace(/^\s*(?:[-*+]|\d+[.)])\s*/,'');
+  if(!raw||/^(?:NONE|SILENT SCENE|NO DIALOGUE|SILENT STORY)\b/i.test(raw))return null;
+  raw=raw.replace(/^\*\*(.*?)\*\*$/,'$1').replace(/^["“”‘’]+|["“”‘’]+$/g,'').trim();
+  const tagged=raw.match(/^((?:CHAR-\d{3}|GUEST-CHAR-[SE]\d{2}-\d{3}))\s*[|/]\s*((?:VOICE-\d{3}|GUEST-VOICE-[SE]\d{2}-\d{3}))\s*[|/]\s*([^:]{1,80}):\s*(.+)$/i);
+  const simple=raw.match(/^[^:|]{1,100}\s*:\s*(.+)$/)||raw.match(/^[^|]{1,100}\s*[—–-]\s*(.+)$/);
   const text=tagged?tagged[4]:(simple?simple[1]:raw);
   const spoken=normalizeStoryEvidence(text);if(!spoken)return null;
   return{identity:tagged?tagged[1].toUpperCase()+'|'+tagged[2].toUpperCase():'',spoken};
