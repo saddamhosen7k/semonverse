@@ -1026,14 +1026,20 @@ function extractNamedStorySection(story,label){
 function storyBreakdownAudit(story,scenes){
  const wholeSource=normalizeStoryEvidence(story),section=extractCompleteStoryEvidence(story),source=normalizeStoryEvidence(section.text),failures=[];
  if(!wholeSource)return{ready:false,error:'The story is empty.'};
+ if(!source)return{ready:false,error:'COMPLETE STORY section is empty. Add the approved narrative under COMPLETE STORY before building.'};
  for(let i=0;i<(scenes||[]).length;i++){
   const scene=scenes[i],label='SCENE '+String(i+1).padStart(2,'0');
   const excerpts=String(scene.sourceStoryBeats||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-*]\s*/,'').replace(/^['“”\"‘’]+|['“”\"‘’]+$/g,'').trim()).filter(Boolean);
-  for(const excerpt of excerpts){const q=normalizeStoryEvidence(excerpt);if(q.length>=8&&!source.includes(q))failures.push(label+' SOURCE STORY BEATS does not match the story: '+excerpt.slice(0,70));}
+  if(!excerpts.length)failures.push(label+' SOURCE STORY BEATS is empty. Add at least one exact narrative excerpt copied from COMPLETE STORY.');
+  for(const excerpt of excerpts){
+   const q=normalizeStoryEvidence(excerpt);
+   if(q.length<12){failures.push(label+' SOURCE STORY BEATS is too short (minimum 12 meaningful characters): '+excerpt.slice(0,100));continue;}
+   if(!source.includes(q))failures.push(label+' SOURCE STORY BEATS is not an exact continuous excerpt from COMPLETE STORY: "'+excerpt.slice(0,160)+(excerpt.length>160?'…':'')+'"');
+  }
   const dialogue=String(scene.dialogue||'').trim();
-  if(dialogue&&!/^(?:NONE|SILENT SCENE|NO DIALOGUE)\b/i.test(dialogue))for(const line of dialogue.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){const m=line.match(/:\s*(.+)$/);if(m){const spoken=normalizeStoryEvidence(m[1]);if(spoken.length>2&&!wholeSource.includes(spoken))failures.push(label+' dialogue is not found in the story: '+m[1].slice(0,70));}}
+  if(dialogue&&!/^(?:NONE|SILENT SCENE|NO DIALOGUE)\b/i.test(dialogue))for(const line of dialogue.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){const m=line.match(/:\s*(.+)$/);if(m){const spoken=normalizeStoryEvidence(m[1]);if(spoken.length>2&&!wholeSource.includes(spoken))failures.push(label+' dialogue is not found in the story: '+m[1].slice(0,100));}}
  }
- return{ready:failures.length===0,error:failures.slice(0,5).join(' '),failures};
+ return{ready:failures.length===0,error:failures.slice(0,8).join(' | '),failures};
 }
 function breakdownTimelineAudit(text,parsed){
  const count=(parsed||[]).length;
@@ -1041,11 +1047,17 @@ function breakdownTimelineAudit(text,parsed){
 }
 function normalizeContinuityState(value){return String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ')}
 function continuitySequenceAudit(scenes){
- for(let i=1;i<(scenes||[]).length;i++){
-  if(!String(scenes[i-1].continuity||'').trim())scenes[i-1].continuity='Continue the approved visual state into the next scene.';
-  if(!String(scenes[i].startState||'').trim())scenes[i].startState=scenes[i-1].continuity;
+ const failures=[];
+ for(let i=0;i<(scenes||[]).length;i++){
+  const current=scenes[i],label='SCENE '+String(i+1).padStart(2,'0');
+  if(!String(current.continuity||'').trim())failures.push(label+' CONTINUITY is missing.');
+  if(i>0){
+   const expected=String(scenes[i-1].continuity||'').trim(),actual=String(current.startState||'').trim();
+   if(!actual)failures.push(label+' START STATE is missing; copy the previous scene CONTINUITY exactly.');
+   else if(normalizeContinuityState(actual)!==normalizeContinuityState(expected))failures.push(label+' START STATE does not match SCENE '+String(i).padStart(2,'0')+' CONTINUITY. Copy that text exactly.');
+  }
  }
- return{ready:true,error:''};
+ return{ready:failures.length===0,error:failures.join(' | ')};
 }
 function buildScenes(){
 syncEpisode();let e=ep();if(!e)return notify('Create a new '+(state.activeMode==='viral'?'viral short':'episode')+' first.');
@@ -1062,7 +1074,7 @@ if(!approvedSource)return notify('BUILD BLOCKED — paste the complete Full Stor
 if(state.activeMode==='viral'){const storyAudit=viralStoryReadiness(approvedSource);if(!storyAudit.ready)return notify('BUILD BLOCKED — '+storyAudit.error);if(parsed.length!==2&&parsed.length!==3)return notify('Viral Short needs 2 scenes (30 seconds) or 3 scenes (45 seconds).');if(storyAudit.runtime&&parsed.length!==storyAudit.runtime/15)return notify('BUILD BLOCKED — your story runtime is '+storyAudit.runtime+' seconds, so use '+(storyAudit.runtime/15)+' scenes.');const timelineAudit=breakdownTimelineAudit(e.breakdown,parsed);if(!timelineAudit.ready)return notify('BUILD BLOCKED — '+timelineAudit.error);}
 const sourceAudit=storyBreakdownAudit(approvedSource,parsed);if(!sourceAudit.ready)return notify('BUILD BLOCKED — STORY / BREAKDOWN TRACE FAILED. '+sourceAudit.error);
 const old=new Map(e.scenes.map(s=>[s.number,s]));
-const candidates=parsed.map(p=>{const previous=old.get(p.number),sameSource=!!previous&&['action','dialogue','characterIds','characterLog','voiceIds','locationIds','props','startState','continuity','sourceStoryBeats'].every(k=>JSON.stringify(previous[k]??'')===JSON.stringify(p[k]??''));return {...previous,...p,id:previous?.id||uid(),duration:'15',action:p.action,startState:p.startState||'',props:p.props||'',expressions:p.expressions||'',notes:p.notes||'',dialogue:p.dialogue||'',camera:p.camera||'Cinematic framing, purposeful camera movement and consistent lighting.',continuity:p.continuity||'Continue from the previous scene final frame. Preserve identity, outfit, props and screen direction.',characterLog:p.characterLog||[...(p.characterIds||[]),...(p.guestCharacterIds||[]),...(p.guestVoiceIds||[])].join(', ')||'NONE',props:p.props||'NONE',expressions:p.expressions||'NONE',startState:p.startState||(previous?.continuity||'Opening state derived from the story and scene action.'),prompt:sameSource?(previous?.prompt||''):'',imagePrompt:sameSource?(previous?.imagePrompt||''):''}});
+const candidates=parsed.map(p=>{const previous=old.get(p.number),sameSource=!!previous&&['action','dialogue','characterIds','characterLog','voiceIds','locationIds','props','startState','continuity','sourceStoryBeats'].every(k=>JSON.stringify(previous[k]??'')===JSON.stringify(p[k]??''));return {...previous,...p,id:previous?.id||uid(),duration:'15',action:p.action,startState:p.startState||'',props:p.props||'',expressions:p.expressions||'',notes:p.notes||'',dialogue:p.dialogue||'',camera:p.camera||'Cinematic framing, purposeful camera movement and consistent lighting.',continuity:p.continuity||'',characterLog:p.characterLog||[...(p.characterIds||[]),...(p.guestCharacterIds||[]),...(p.guestVoiceIds||[])].join(', ')||'NONE',props:p.props||'NONE',expressions:p.expressions||'NONE',startState:p.startState||'',prompt:sameSource?(previous?.prompt||''):'',imagePrompt:sameSource?(previous?.imagePrompt||''):''}});
 candidates.forEach(x=>{x.flowCharacterRefs=flowCharacterRefs(x)});
 const sequenceAudit=continuitySequenceAudit(candidates);if(!sequenceAudit.ready){notify('BUILD BLOCKED — '+sequenceAudit.error);return}
 const failures=candidates.map((x,i)=>({scene:i+1,result:sceneReadiness(x)})).filter(x=>x.result.blocking.length);
