@@ -690,12 +690,11 @@ locations,
 ].join('\n');
 }function viralBreakdownCommand(e){
 const shortId='S'+String(e.number||1).padStart(2,'0');
-const approval=storyApprovalAudit(e);if(!approval.ready){notify('BREAKDOWN BLOCKED — '+approval.error);return ''}
-if(!e.story.trim()){notify('Paste the approved short story first.');return ''}
-const storyAudit=viralStoryReadiness(e.story);if(!storyAudit.ready){notify('STORY NOT READY — missing required sections: '+storyAudit.missing.join(', '));return ''}
+if(!String(e.story||'').trim()){notify('Paste your story first.');return ''}
+const storyAudit=viralStoryReadiness(e.story);if(!storyAudit.ready){notify('STORY NOT READY — '+storyAudit.error);return ''}
 return [
 'SEMONVERSE — VIRAL SHORT SCENE BREAKDOWN COMMAND',
-'TASK: Convert ONLY the approved standalone story below into a complete chronological scene breakdown. Do not rewrite the story. Return ONLY one fenced plain-text code block.',
+'TASK: Convert the current standalone story below into a complete chronological scene breakdown. Do not rewrite the story. Return ONLY one fenced plain-text code block.',
 ...VIRAL_WORKFLOW_CONTRACT,'FINAL VIDEO PROMPT LENGTH — MANDATORY: Every scene video prompt must target 5,000 characters maximum, including spaces; absolute hard ceiling 5,000. Count each complete prompt and shorten to 5,000 or fewer before output. Never use 5,000 as the target.',
 'MODE: VIRAL SHORTS — STANDALONE ONLY. NO EPISODE CONTINUITY, NO SERIES MEMORY, NO HANDOFF.','GUEST ID SCOPE: Use only GUEST-CHAR-'+shortId+'-### and GUEST-VOICE-'+shortId+'-### for guests in this short. Never use episode-scoped E IDs. The same guest ID must identify the same guest in every scene of this short.',
 'RUNTIME LOCK: TARGET TOTAL RUNTIME: 30–45 seconds (exactly 30 or 45 seconds). The complete video must be EXACTLY 30 seconds or EXACTLY 45 seconds. Every scene is EXACTLY 15 seconds. Therefore output exactly 2 scenes for 30 seconds OR exactly 3 scenes for 45 seconds. Choose the option that preserves all approved story beats naturally. Never create any other scene count or duration. Do not add, omit, repeat, stretch, compress unnaturally or invent events.',
@@ -743,7 +742,7 @@ e.story,
 'OUTPUT RULE: Return only the complete generated scene breakdown in one fenced plain-text code block. The closing fence must be the final content. The user will paste only the contents of that generated block into Scene Breakdown, then click BUILD.'
 ].join('\n\n')
 }
-function breakdownCommand(){syncEpisode();let e=seedUniverse(ep());if(!e){notify('Create a new '+(state.activeMode==='viral'?'viral short':'episode')+' first.');return ''}const approval=storyApprovalAudit(e);if(!approval.ready){notify('BREAKDOWN BLOCKED — '+approval.error);return ''}if(state.activeMode==='viral')return viralBreakdownCommand(e);if(!e.story.trim()){notify('Paste the approved full story first.');return ''}return [
+function breakdownCommand(){syncEpisode();let e=seedUniverse(ep());if(!e){notify('Create a new '+(state.activeMode==='viral'?'viral short':'episode')+' first.');return ''}const approval=storyApprovalAudit(e);if(!approval.ready){notify('BREAKDOWN BLOCKED — '+approval.error);return ''}if(state.activeMode==='viral')return viralBreakdownCommand(e);if(!e.story.trim()){notify('Paste the current full story first.');return ''}return [
 'SEMONVERSE — COMPLETE SCENE BREAKDOWN COMMAND',
 'TASK: Convert the approved full story below into a complete chronological, production-ready scene breakdown. Return ONLY the breakdown in ONE fenced plain-text code block. The closing fence MUST be the absolute final content. Do not add explanations, notes, questions, a new story, video prompts or Series Memory. Do not create a fake copy button; leave ChatGPT native Copy control available.',
 'PROJECT SETTINGS',
