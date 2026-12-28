@@ -893,7 +893,7 @@ jobs:
             const invalidDurationMessage=await qa.locator('#toast').innerText();
             if(!invalidDurationMessage.includes('BUILD BLOCKED')||!invalidDurationMessage.includes('expected EXACTLY 15 SECONDS')) throw new Error('BUILD SCENES did not reject non-15-second durations: '+invalidDurationMessage);
             if(await qa.locator('#sceneList .scene-item').count()!==0) throw new Error('Invalid-duration breakdown unexpectedly created scenes');
-            const missingDurationBreakdown=edgeBreakdown.replace('DURATION: 99 seconds\\n','');
+            const missingDurationBreakdown=edgeBreakdown.replace('DURATION: 99 seconds\n','');
             await qa.evaluate(t=>navigator.clipboard.writeText(t),missingDurationBreakdown);
             await qa.locator('#pasteBreakdown').evaluate(el=>el.click());
             await qa.waitForFunction(t=>document.querySelector('#breakdownInput').value===t,missingDurationBreakdown);
@@ -901,7 +901,7 @@ jobs:
             const missingDurationMessage=await qa.locator('#toast').innerText();
             if(!missingDurationMessage.includes('BUILD BLOCKED')||!missingDurationMessage.includes('DURATION line not detected')) throw new Error('BUILD SCENES accepted a scene with no DURATION line: '+missingDurationMessage);
             if(await qa.locator('#sceneList .scene-item').count()!==0) throw new Error('Missing-duration breakdown unexpectedly created scenes');
-            const duplicateDurationBreakdown=edgeBreakdown.replace('DURATION: 99 seconds','DURATION: exactly 15 seconds\\nDURATION: exactly 15 seconds');
+            const duplicateDurationBreakdown=edgeBreakdown.replace('DURATION: 99 seconds','DURATION: exactly 15 seconds\nDURATION: exactly 15 seconds');
             await qa.evaluate(t=>navigator.clipboard.writeText(t),duplicateDurationBreakdown);
             await qa.locator('#pasteBreakdown').evaluate(el=>el.click());
             await qa.waitForFunction(t=>document.querySelector('#breakdownInput').value===t,duplicateDurationBreakdown);
