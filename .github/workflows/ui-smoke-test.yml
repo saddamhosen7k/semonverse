@@ -393,7 +393,9 @@ jobs:
             await page.evaluate(t=>navigator.clipboard.writeText(t),approvedStory);
             await page.locator('#pasteStory').click();
             const approvedViralStory='STORY TITLE: The Silver Key Surprise\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 30 seconds — two scenes.\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001), ZAYAN VIKARI (CHAR-004 / VOICE-007).\nLOCATION: LOC-001 — Sunvale Valley archive.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: VIKARI BHAI and ZAYAN enter the village archive. They find a silver key on the oak desk. VIKARI BHAI says চাবিটা পেলাম! They return the silver key to the oak desk and smile.\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: চাবিটা পেলাম!\nBEAT CHECK: Hook — they enter; Escalation — find the key; Twist — the key is misplaced; Payoff — they return it and smile.\nSTORY COMPLETENESS CHECK: PASS — all actions, prop states and dialogue are explicit.';
-            await page.locator('#clearStory').evaluate(el=>el.click());
+            await page.evaluate(()=>window.confirm=()=>true);
+            await page.locator('#clearStory').click();
+            await page.waitForFunction(()=>document.querySelector('#pasteStory')?.hidden===false);
             await page.evaluate(t=>navigator.clipboard.writeText(t),approvedViralStory);
             await page.locator('#pasteStory').click();
             await page.waitForFunction(t=>document.querySelector('#storyInput').value===t,approvedViralStory);
@@ -478,7 +480,9 @@ jobs:
             await page.locator('#clearBreakdown').click();
             
             const approved45Story='STORY TITLE: The Village Key\nAUTO SAVE ACTIVE: Studio-managed automatic workspace saving; no save action is claimed here.\nLOCAL SAVE: Ready for the Studio local-save workflow; no save action is claimed here.\nSELECTED RUNTIME: 45 seconds — three scenes preserve all story beats.\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: VIKARI BHAI enters the village square, notices a silver key on the oak desk, picks it up to inspect it, then realizes it belongs on the desk and carefully returns it. He smiles with relief.\nEXACT DIALOGUE: NONE — SILENT STORY.\nBEAT CHECK: Hook — VIKARI BHAI enters; Escalation — he notices and inspects the key; Twist — the key belongs on the desk; Payoff — he returns it and smiles.\nSTORY COMPLETENESS CHECK: PASS — actions, prop transfers and final reaction are fully defined.';
-            await page.locator('#clearStory').evaluate(el=>el.click());
+            await page.evaluate(()=>window.confirm=()=>true);
+            await page.locator('#clearStory').click();
+            await page.waitForFunction(()=>document.querySelector('#pasteStory')?.hidden===false);
             await page.evaluate(t=>navigator.clipboard.writeText(t),approved45Story);
             await page.locator('#pasteStory').click();
             await page.waitForFunction(t=>document.querySelector('#storyInput').value===t,approved45Story);
@@ -731,7 +735,9 @@ jobs:
             await page.evaluate(()=>navigator.clipboard.writeText('STORY CLEAR BUTTON TEST'));
             await page.locator('#pasteStory').click();
             await page.waitForFunction(()=>document.querySelector('#storyInput').value==='STORY CLEAR BUTTON TEST');
-            await page.locator('#clearStory').evaluate(el=>el.click());
+            await page.evaluate(()=>window.confirm=()=>true);
+            await page.locator('#clearStory').click();
+            await page.waitForFunction(()=>document.querySelector('#pasteStory')?.hidden===false);
             if(await page.locator('#storyInput').inputValue()!=='') throw new Error('CLEAR STORY did not empty the story');
             await page.evaluate(()=>navigator.clipboard.writeText('BREAKDOWN CLEAR BUTTON TEST'));
             await page.locator('#pasteBreakdown').evaluate(el=>el.click());
@@ -891,7 +897,7 @@ jobs:
              await qa.evaluate(()=>window.confirm=()=>true);
              const qaStory='STORY TITLE: Sheru QA Story\nCAST: VIKARI BHAI (CHAR-001 / VOICE-001).\nLOCATION: LOC-001 — Sunvale Valley main village.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: VIKARI BHAI walks along the approved village path and greets the camera. VIKARI BHAI says সবাই ভালো আছো?\nEXACT DIALOGUE: CHAR-001 | VOICE-001 | VIKARI BHAI: সবাই ভালো আছো?\nSTORY COMPLETENESS CHECK: PASS — the approved dialogue and visible actions are complete.\nUNKNOWN SPEAKER: এই কথাটি কার?';
              await qa.evaluate(t=>navigator.clipboard.writeText(t),qaStory);
-             await qa.locator('#pasteStory').evaluate(el=>el.click());
+             await qa.locator('#pasteStory').click();
              await qa.waitForFunction(t=>document.querySelector('#storyInput').value===t,qaStory);
              if(await qa.evaluate(()=>!!document.getElementById('approveStory'))) throw new Error('Obsolete Story Approved gate must remain removed; COPY BREAKDOWN proceeds from the current story.');
             await qa.locator('#breakdownBox summary').click();
