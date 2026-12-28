@@ -239,19 +239,31 @@ jobs:
             if(!episodeBreakdownCommandClip.includes('target 5,000 characters maximum')||!episodeBreakdownCommandClip.includes('absolute hard ceiling 5,000')) throw new Error('Episode COPY BREAKDOWN missing the shared prompt-length rule');
             console.log('PASS: EPISODE COPY BREAKDOWN — current story and all production-critical breakdown rules verified');
 
-            // Episode Handoff is optional continuity context; paste and CLEAR must both persist accurately.
+            // Episode Handoff is auto-loaded from saved continuity data; it is never manually pasted.
             const handoffTest='EPISODE HANDOFF QA — Mira ended beside the village gate; the silver key remains on the oak desk.';
-            await page.evaluate(t=>navigator.clipboard.writeText(t),handoffTest);
-            await page.locator('#pasteHandoff').evaluate(el=>el.click());
+            if(await page.locator('#copyHandoff').evaluate(el=>!el.hidden) || await page.locator('#clearHandoff').evaluate(el=>!el.hidden)) throw new Error('COPY HANDOFF and CLEAR must be hidden when the saved Episode Handoff is empty');
+            await page.evaluate(t=>{
+              const key='animalverseStudio_premium_v2';
+              const d=JSON.parse(localStorage.getItem(key)||'{}');
+              const e=d.episodes?.find(x=>x.id===d.activeId);
+              if(!e) throw new Error('No active Episode available for Handoff test');
+              e.seriesMemory=t;
+              d.ui={...(d.ui||{}),updatedAt:Date.now()};
+              localStorage.setItem(key,JSON.stringify(d));
+            },handoffTest);
+            await page.reload();
             await page.waitForFunction(t=>document.querySelector('#handoffInput')?.value===t,handoffTest);
-            await page.waitForFunction(t=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');return d.episodes?.find(e=>e.id===d.activeId)?.seriesMemory===t},handoffTest);
+            if(await page.locator('#copyHandoff').evaluate(el=>el.hidden) || await page.locator('#clearHandoff').evaluate(el=>el.hidden)) throw new Error('COPY HANDOFF and CLEAR must be visible when saved Episode Handoff text exists');
+            await page.locator('#copyHandoff').click();
+            if(await page.evaluate(()=>navigator.clipboard.readText())!==handoffTest) throw new Error('COPY HANDOFF did not copy the complete saved Episode Handoff');
             await page.locator('#copyStarter').click();
             const handoffStarter=await page.evaluate(()=>navigator.clipboard.readText());
             if(!handoffStarter.includes(handoffTest)) throw new Error('Episode COPY STARTER did not include the saved optional Episode Handoff context');
             await page.locator('#clearHandoff').evaluate(el=>el.click());
             await page.waitForFunction(()=>document.querySelector('#handoffInput')?.value==='');
             await page.waitForFunction(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');return d.episodes?.find(e=>e.id===d.activeId)?.seriesMemory==='' });
-            console.log('PASS: EPISODE HANDOFF SAVE/CLEAR — optional continuity context persists on paste and is removed on CLEAR');
+            if(await page.locator('#copyHandoff').evaluate(el=>!el.hidden) || await page.locator('#clearHandoff').evaluate(el=>!el.hidden)) throw new Error('COPY HANDOFF and CLEAR must hide again after clearing saved Handoff');
+            console.log('PASS: EPISODE HANDOFF — auto-loaded saved context copies exactly; COPY/CLEAR hide when empty and show when populated');
 
             // Explicit Episode-mode COPY VIDEO PROMPT test: open scene view, paste a valid prompt, then copy it back.
             await page.locator('#scenesTab').click();
@@ -633,10 +645,20 @@ jobs:
             });
 
             const episode2Handoff='LATEST APPROVED EPISODE HANDOFF — Episode 1 completed. MIRA is at the archive entrance; the oak desk and silver key remain in the archive. Preserve this exact canon.';
-            await page.locator('#clearHandoff').evaluate(el=>el.click());
-            await page.evaluate(t=>navigator.clipboard.writeText(t),episode2Handoff);
-            await page.locator('#pasteHandoff').evaluate(el=>el.click());
-            await page.waitForFunction(t=>document.querySelector('#handoffInput').value===t,episode2Handoff);
+            await page.evaluate(t=>{
+              const key='animalverseStudio_premium_v2';
+              const d=JSON.parse(localStorage.getItem(key)||'{}');
+              const e=d.episodes?.find(x=>x.id===d.activeId);
+              if(!e) throw new Error('No active Episode 2 available for Handoff display test');
+              e.seriesMemory=t;
+              d.ui={...(d.ui||{}),updatedAt:Date.now()};
+              localStorage.setItem(key,JSON.stringify(d));
+            },episode2Handoff);
+            await page.reload();
+            await page.waitForFunction(t=>document.querySelector('#handoffInput')?.value===t,episode2Handoff);
+            if(await page.locator('#copyHandoff').evaluate(el=>el.hidden)) throw new Error('Episode 2 saved Handoff was not shown by COPY HANDOFF');
+            await page.locator('#copyHandoff').click();
+            if(await page.evaluate(()=>navigator.clipboard.readText())!==episode2Handoff) throw new Error('Episode 2 COPY HANDOFF did not copy the exact saved continuity text');
             const episode2Story='STORY TITLE: MIRA Finds the Key\nCAST: MIRA (CHAR-008 / VOICE-008).\nLOCATION: LOC-001 — Sunvale Valley archive.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: MIRA enters the quiet village archive. She walks to the oak desk and picks up the silver key.\nEXACT DIALOGUE: NONE.';
             await page.evaluate(t=>navigator.clipboard.writeText(t),episode2Story);
             await page.locator('#pasteStory').evaluate(el=>el.click());
