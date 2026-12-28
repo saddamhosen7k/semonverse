@@ -652,20 +652,23 @@ jobs:
             });
 
             const episode2Handoff='LATEST APPROVED EPISODE HANDOFF — Episode 1 completed. MIRA is at the archive entrance; the oak desk and silver key remain in the archive. Preserve this exact canon.';
-            await page.evaluate(t=>{
-              const key='animalverseStudio_premium_v2';
-              const d=JSON.parse(localStorage.getItem(key)||'{}');
+            const episode2HandoffSnapshot=await page.evaluate(t=>{
+              const key='animalverseStudio_premium_v2',d=JSON.parse(localStorage.getItem(key)||'{}');
               const e=d.episodes?.find(x=>x.id===d.activeId);
               if(!e) throw new Error('No active Episode 2 available for Handoff display test');
               e.seriesMemory=t;
               d.ui={...(d.ui||{}),updatedAt:Date.now()};
-              localStorage.setItem(key,JSON.stringify(d));
+              return JSON.stringify(d);
             },episode2Handoff);
-            await page.reload();
-            await page.waitForFunction(t=>document.querySelector('#handoffInput')?.value===t,episode2Handoff);
-            if(await page.locator('#copyHandoff').evaluate(el=>el.hidden)) throw new Error('Episode 2 saved Handoff was not shown by COPY HANDOFF');
-            await page.locator('#copyHandoff').click();
-            if(await page.evaluate(()=>navigator.clipboard.readText())!==episode2Handoff) throw new Error('Episode 2 COPY HANDOFF did not copy the exact saved continuity text');
+            const episode2HandoffContext=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
+            const episode2HandoffPage=await episode2HandoffContext.newPage();
+            await episode2HandoffPage.addInitScript(({key,snapshot})=>localStorage.setItem(key,snapshot),{key:'animalverseStudio_premium_v2',snapshot:episode2HandoffSnapshot});
+            await episode2HandoffPage.goto('http://127.0.0.1:4173/index.html');
+            await episode2HandoffPage.waitForFunction(t=>document.querySelector('#handoffInput')?.value===t,episode2Handoff);
+            if(await episode2HandoffPage.locator('#copyHandoff').evaluate(el=>el.hidden)) throw new Error('Episode 2 saved Handoff was not shown by COPY HANDOFF');
+            await episode2HandoffPage.locator('#copyHandoff').click();
+            if(await episode2HandoffPage.evaluate(()=>navigator.clipboard.readText())!==episode2Handoff) throw new Error('Episode 2 COPY HANDOFF did not copy the exact saved continuity text');
+            await episode2HandoffContext.close();
             const episode2Story='STORY TITLE: MIRA Finds the Key\nCAST: MIRA (CHAR-008 / VOICE-008).\nLOCATION: LOC-001 — Sunvale Valley archive.\nPROPS: One silver key and one oak desk.\nCOMPLETE STORY: MIRA enters the quiet village archive. She walks to the oak desk and picks up the silver key.\nEXACT DIALOGUE: NONE.';
             await page.evaluate(t=>navigator.clipboard.writeText(t),episode2Story);
             await page.locator('#pasteStory').click();
