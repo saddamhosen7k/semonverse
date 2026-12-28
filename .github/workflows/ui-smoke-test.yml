@@ -376,7 +376,7 @@ jobs:
             if(!preflightAudit.duplicateHeading.ready) throw new Error('Viral story preflight blocked harmless duplicate headings');
             if(!preflightAudit.ambiguousRuntime.ready||preflightAudit.ambiguousRuntime.runtime!==null) throw new Error('Viral story runtime range should be accepted without forcing a premature runtime choice');
             if(!preflightAudit.flexibleHeading||preflightAudit.flexibleHeading.number!==1) throw new Error('Scene parser did not tolerate a single-digit scene number and hyphen separator');
-            if(!preflightAudit.completeTrace.ready||!preflightAudit.partialTrace.ready) throw new Error('Optional source excerpts should not block Story-to-Breakdown');
+            if(!preflightAudit.completeTrace.ready||preflightAudit.partialTrace.ready) throw new Error('Exact Story trace must accept the complete source excerpt and reject a shortened/partial paraphrase.');
             if(!preflightAudit.dialogueTraceGood.ready||!preflightAudit.dialogueTraceMissing.ready||!preflightAudit.dialogueTraceDuplicate.ready) throw new Error('Optional dialogue registry unexpectedly blocked a scene');
             if(!preflightAudit.validGuest.ready) throw new Error('Correct short-scoped guest IDs were not accepted: '+JSON.stringify(preflightAudit.validGuest.blocking));
             if(!preflightAudit.wrongScope.blocking.some(x=>x.includes('wrong scope'))) throw new Error('Wrong Episode-scoped guest IDs were accepted in Viral mode');
@@ -385,7 +385,7 @@ jobs:
             if(!preflightAudit.validTime.ready||!preflightAudit.invalidTime.ready) throw new Error('Timeline display metadata must not block BUILD');
             if(!preflightAudit.parsedGuest.guestCharacterIds.includes('GUEST-CHAR-S01-001')||!preflightAudit.parsedGuest.guestVoiceIds.includes('GUEST-VOICE-S01-001')) throw new Error('Scene parser failed to preserve short-scoped guest IDs');
             if(preflightAudit.parsedGuest.startState!=='Guest Rabbit stands beside the oak desk; the silver key rests on it.') throw new Error('Scene parser failed to preserve START STATE');
-            if(!preflightAudit.continuityGood.ready||!preflightAudit.continuityBad.ready) throw new Error('Minor continuity wording differences should not block scene creation');
+            if(!preflightAudit.continuityGood.ready||preflightAudit.continuityBad.ready) throw new Error('Scene continuity must accept an exact next-scene start state and reject a mismatched state.');
             console.log('PASS: STORY + SCENE PREFLIGHT — completeness, runtime, timeline, continuity, approved IDs and guest scope verified');
 
             // Explicit Viral Shorts tests: story paste, breakdown command, generated breakdown paste,
