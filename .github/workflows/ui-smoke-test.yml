@@ -194,8 +194,17 @@ jobs:
             await page.locator('#ratioSelect').evaluate(el=>{el.value='9:16';el.dispatchEvent(new Event('change',{bubbles:true}))});
             await page.locator('#durationSelect').evaluate(el=>{if(!el.disabled||el.value!=='15') throw new Error('Scene duration must be locked to exactly 15 seconds')});
             await page.locator('#buildScenes').click();
-            // BUILD creates scene data; SCENE STUDIO is the public action that opens the editor.
-            await page.locator('#openStudio').click();
+            await page.waitForTimeout(100);
+            const lockedBuildAudit=await page.evaluate(()=>{
+              const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');
+              const e=d.episodes?.find(x=>x.id===d.activeId)||d.episodes?.[0]||{};
+              const h=window.__semonVerseTestHooks,parsed=h.parseBreakdown(e.breakdown||'');
+              return {toast:document.querySelector('#toast')?.innerText||'',activeMode:d.activeMode,sceneCount:(e.scenes||[]).length,
+                story:e.story,breakdown:e.breakdown,trace:h.storyBreakdownAudit(e.story||'',parsed),
+                parsed:parsed.map(p=>({number:p.number,title:p.title,duration:p.duration,durationLineCount:p.durationLineCount,action:p.action,characterLog:p.characterLog,locationIds:p.locationIds,blocking:h.sceneReadiness(p).blocking}))};
+            });
+            if(lockedBuildAudit.sceneCount!==1) throw new Error('Episode BUILD did not create the expected locked scene: '+JSON.stringify(lockedBuildAudit));
+            await page.locator('#scenesTab').click();
             await page.waitForFunction(()=>document.querySelector('#scenesView')?.classList.contains('active') && document.querySelector('#sceneEditor')?.innerText.includes('SCENE 01'));
             await page.locator('#scenesTab').click();
             await page.waitForFunction(()=>document.querySelector('#scenesView')?.classList.contains('active'));
