@@ -194,8 +194,9 @@ jobs:
             await page.locator('#ratioSelect').evaluate(el=>{el.value='9:16';el.dispatchEvent(new Event('change',{bubbles:true}))});
             await page.locator('#durationSelect').evaluate(el=>{if(!el.disabled||el.value!=='15') throw new Error('Scene duration must be locked to exactly 15 seconds')});
             await page.locator('#buildScenes').click();
-            // BUILD SCENES may leave the Story tab selected. Open the Scenes tab explicitly.
-            await page.waitForFunction(()=>document.querySelector('#sceneEditor')?.innerText.includes('SCENE 01'));
+            // BUILD creates scene data; SCENE STUDIO is the public action that opens the editor.
+            await page.locator('#openStudio').click();
+            await page.waitForFunction(()=>document.querySelector('#scenesView')?.classList.contains('active') && document.querySelector('#sceneEditor')?.innerText.includes('SCENE 01'));
             await page.locator('#scenesTab').click();
             await page.waitForFunction(()=>document.querySelector('#scenesView')?.classList.contains('active'));
             await page.waitForFunction(()=>getComputedStyle(document.querySelector('#copyVideoCommand')).display!=='none' && document.querySelector('#copyVideoCommand').getClientRects().length>0);
@@ -221,7 +222,7 @@ jobs:
             await page.locator('#copyBreakdown').click();
             const episodeBreakdownCommandClip=await page.evaluate(()=>navigator.clipboard.readText());
             if(!episodeBreakdownCommandClip.trim()||!episodeBreakdownCommandClip.toUpperCase().includes('BREAKDOWN')) throw new Error('Episode COPY BREAKDOWN did not generate a breakdown command');
-            for(const required of ['APPROVED FULL STORY',lockedStory,'STORY FIDELITY','ADAPTIVE STORY-BASED RUNTIME VALIDATION','CHARACTER IDENTITY','LOCATION AND PROP IDENTITY LOCK','CHARACTER CONTINUITY','DIALOGUE INTEGRITY','REQUIRED SCENE FORMAT','CHARACTER LOG','PROPS:','EXPRESSIONS:','CAMERA','CONTINUITY']) if(!episodeBreakdownCommandClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing required content: '+required);
+            for(const required of ['CURRENT FULL STORY',lockedStory,'STORY FIDELITY','ADAPTIVE STORY-BASED RUNTIME VALIDATION','CHARACTER IDENTITY','LOCATION AND PROP IDENTITY LOCK','CHARACTER CONTINUITY','DIALOGUE INTEGRITY','REQUIRED SCENE FORMAT','CHARACTER LOG','PROPS:','EXPRESSIONS:','CAMERA','CONTINUITY']) if(!episodeBreakdownCommandClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing required content: '+required);
             if(episodeBreakdownCommandClip.includes('For a 3–5 minute episode, create 12–20 scenes, each exactly 15 seconds')) throw new Error('Episode COPY BREAKDOWN contains rigid runtime instruction');
             if(!episodeBreakdownCommandClip.includes('closing fence MUST be the absolute final content')) throw new Error('Episode COPY BREAKDOWN missing final code-block output rule');
             if(!episodeBreakdownCommandClip.includes('target 5,000 characters maximum')||!episodeBreakdownCommandClip.includes('absolute hard ceiling 5,000')) throw new Error('Episode COPY BREAKDOWN missing the shared prompt-length rule');
@@ -841,7 +842,7 @@ jobs:
              await qa.evaluate(t=>navigator.clipboard.writeText(t),qaStory);
              await qa.locator('#pasteStory').evaluate(el=>el.click());
              await qa.waitForFunction(t=>document.querySelector('#storyInput').value===t,qaStory);
-             await qa.locator('#approveStory').evaluate(el=>el.click());
+             if(await qa.evaluate(()=>!!document.getElementById('approveStory'))) throw new Error('Obsolete Story Approved gate must remain removed; COPY BREAKDOWN proceeds from the current story.');
             await qa.locator('#breakdownBox summary').click();
             const edgeBreakdown=[
               'SCENE 01 — Permanent Lock Edge Test',
