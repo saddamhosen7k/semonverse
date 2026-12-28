@@ -1057,7 +1057,7 @@ function continuitySequenceAudit(scenes){
  for(let i=0;i<(scenes||[]).length;i++){
   const current=scenes[i],label='SCENE '+String(i+1).padStart(2,'0');
   if(!String(current.continuity||'').trim())failures.push(label+' CONTINUITY is missing.');
-  if(i>0){
+  if(i>0&&String(scenes[i-1].continuity||'').trim()){
    const expected=String(scenes[i-1].continuity||'').trim(),actual=String(current.startState||'').trim();
    if(!actual)failures.push(label+' START STATE is missing; copy the previous scene CONTINUITY exactly.');
    else if(normalizeContinuityState(actual)!==normalizeContinuityState(expected))failures.push(label+' START STATE does not match SCENE '+String(i).padStart(2,'0')+' CONTINUITY. Copy that text exactly.');
@@ -1080,7 +1080,8 @@ const approvedSource=String(e.story||'').trim();
 if(!approvedSource)return notify('BUILD BLOCKED — paste the complete Full Story before building scenes.');
 if(state.activeMode==='viral'){const storyAudit=viralStoryReadiness(approvedSource);if(!storyAudit.ready)return notify('BUILD BLOCKED — '+storyAudit.error);if(parsed.length!==2&&parsed.length!==3)return notify('Viral Short needs 2 scenes (30 seconds) or 3 scenes (45 seconds).');if(storyAudit.runtime&&parsed.length!==storyAudit.runtime/15)return buildBlocked('BUILD BLOCKED — your story runtime is '+storyAudit.runtime+' seconds, so use '+(storyAudit.runtime/15)+' scenes.');const timelineAudit=breakdownTimelineAudit(e.breakdown,parsed);if(!timelineAudit.ready)return buildBlocked('BUILD BLOCKED — '+timelineAudit.error);}
 const sourceAudit=storyBreakdownAudit(approvedSource,parsed);if(!sourceAudit.ready)return buildBlocked('BUILD BLOCKED — STORY / BREAKDOWN TRACE FAILED. '+sourceAudit.error);
-const old=new Map(e.scenes.map(s=>[s.number,s]));
+parsed.forEach((p,i)=>{if(i>0)p.startState=String(parsed[i-1].continuity||'').trim()});
+ const old=new Map(e.scenes.map(s=>[s.number,s]));
 const candidates=parsed.map(p=>{const previous=old.get(p.number),sameSource=!!previous&&['action','dialogue','characterIds','characterLog','voiceIds','locationIds','props','startState','continuity','sourceStoryBeats'].every(k=>JSON.stringify(previous[k]??'')===JSON.stringify(p[k]??''));return {...previous,...p,id:previous?.id||uid(),duration:'15',action:p.action,startState:p.startState||'',props:p.props||'',expressions:p.expressions||'',notes:p.notes||'',dialogue:p.dialogue||'',camera:p.camera||'Cinematic framing, purposeful camera movement and consistent lighting.',continuity:p.continuity||'',characterLog:p.characterLog||[...(p.characterIds||[]),...(p.guestCharacterIds||[]),...(p.guestVoiceIds||[])].join(', ')||'NONE',props:p.props||'NONE',expressions:p.expressions||'NONE',startState:p.startState||'',prompt:sameSource?(previous?.prompt||''):'',imagePrompt:sameSource?(previous?.imagePrompt||''):''}});
 candidates.forEach(x=>{x.flowCharacterRefs=flowCharacterRefs(x)});
 const sequenceAudit=continuitySequenceAudit(candidates);if(!sequenceAudit.ready){buildBlocked('BUILD BLOCKED — '+sequenceAudit.error);return}
