@@ -212,6 +212,7 @@ jobs:
             await page.locator('#copyStarter').click();
             const episodeStarterClip=await page.evaluate(()=>navigator.clipboard.readText());
             if(!episodeStarterClip.trim()||!episodeStarterClip.toUpperCase().includes('EPISODE')) throw new Error('Episode COPY STARTER did not generate an episode starter command');
+            if(/wait for user approval|only after approval/i.test(episodeStarterClip)) throw new Error('Episode COPY STARTER still imposes a separate story-approval step before COPY BREAKDOWN.');
             if(!episodeStarterClip.includes('TARGET MAXIMUM 5,000')||!episodeStarterClip.includes('ABSOLUTE HARD CEILING 5,000')) throw new Error('Episode COPY STARTER missing the shared 5,000 target / 5,000 hard ceiling rule');
             for(const required of ['DAILY TREND RESEARCH','STAGE 1 STORY CREATION SCOPE','STAGE 2 — SCENE BREAKDOWN ONLY','STAGE 3 — SCENE SPLITTING','STAGE 4 — ONE VIDEO PROMPT PER SCENE','STAGE 5 — EPISODE HANDOFF','SERIES MEMORY AND EPISODE HANDOFF','QUALITY GATE','No image generation']) if(!episodeStarterClip.includes(required)) throw new Error('Episode COPY STARTER missing required instruction: '+required);
             if(episodeStarterClip.includes('For a 3–5 minute episode, create 12–20 scenes, each exactly 15 seconds')) throw new Error('Episode COPY STARTER still contains rigid scene-count/runtime conflict');
@@ -263,6 +264,7 @@ jobs:
             const viralStarter=await page.evaluate(()=>navigator.clipboard.readText());
             if(!viralStarter.includes('STANDALONE VIRAL SHORT')||!viralStarter.includes('30–45 SECONDS')||viralStarter.includes('GENERATE EPISODE HANDOFF')) throw new Error('Viral Shorts starter is not isolated from Episode continuity');
             if(!viralStarter.includes('SHORT ID: S01')||!viralStarter.includes('GUEST-CHAR-S01-###')||!viralStarter.includes('GUEST-VOICE-S01-###')) throw new Error('Viral COPY STARTER missing short-scoped guest IDs');
+            if(/wait for user approval|only after approval/i.test(viralStarter)) throw new Error('Viral COPY STARTER still imposes a separate story-approval step before COPY BREAKDOWN.');
             for(const required of ['FIRST RESPONSE','TREND CHECK','STORY SHAPE','RUNTIME:','PERMANENT CHARACTER LIBRARY','PERMANENT VOICE LIBRARY','APPROVED LOCATION LIBRARY','MASTER LOCKS','AUDIO:','VISUAL OUTPUT:','WORKFLOW:','OUTPUT RULE:']) if(!viralStarter.includes(required)) throw new Error('Viral COPY STARTER missing required instruction: '+required);
             for(const required of ['STORY TITLE','CAST','LOCATION','PROPS','COMPLETE STORY','EXACT DIALOGUE']) if(!viralStarter.includes(required)) throw new Error('Viral COPY STARTER missing simple story structure: '+required);
             if(viralStarter.includes('SERIES MEMORY:')||viralStarter.includes('SERIES BIBLE:')||viralStarter.includes('EPISODE HANDOFF:')) throw new Error('Viral COPY STARTER leaked actual episode continuity data');
@@ -881,6 +883,22 @@ jobs:
             const invalidDurationMessage=await qa.locator('#toast').innerText();
             if(!invalidDurationMessage.includes('BUILD BLOCKED')||!invalidDurationMessage.includes('expected EXACTLY 15 SECONDS')) throw new Error('BUILD SCENES did not reject non-15-second durations: '+invalidDurationMessage);
             if(await qa.locator('#sceneList .scene-item').count()!==0) throw new Error('Invalid-duration breakdown unexpectedly created scenes');
+            const missingDurationBreakdown=edgeBreakdown.replace('DURATION: 99 seconds\\n','');
+            await qa.evaluate(t=>navigator.clipboard.writeText(t),missingDurationBreakdown);
+            await qa.locator('#pasteBreakdown').evaluate(el=>el.click());
+            await qa.waitForFunction(t=>document.querySelector('#breakdownInput').value===t,missingDurationBreakdown);
+            await qa.locator('#buildScenes').click();
+            const missingDurationMessage=await qa.locator('#toast').innerText();
+            if(!missingDurationMessage.includes('BUILD BLOCKED')||!missingDurationMessage.includes('DURATION line not detected')) throw new Error('BUILD SCENES accepted a scene with no DURATION line: '+missingDurationMessage);
+            if(await qa.locator('#sceneList .scene-item').count()!==0) throw new Error('Missing-duration breakdown unexpectedly created scenes');
+            const duplicateDurationBreakdown=edgeBreakdown.replace('DURATION: 99 seconds','DURATION: exactly 15 seconds\\nDURATION: exactly 15 seconds');
+            await qa.evaluate(t=>navigator.clipboard.writeText(t),duplicateDurationBreakdown);
+            await qa.locator('#pasteBreakdown').evaluate(el=>el.click());
+            await qa.waitForFunction(t=>document.querySelector('#breakdownInput').value===t,duplicateDurationBreakdown);
+            await qa.locator('#buildScenes').click();
+            const duplicateDurationMessage=await qa.locator('#toast').innerText();
+            if(!duplicateDurationMessage.includes('BUILD BLOCKED')||!duplicateDurationMessage.includes('duplicate DURATION lines')) throw new Error('BUILD SCENES accepted duplicate DURATION lines: '+duplicateDurationMessage);
+            if(await qa.locator('#sceneList .scene-item').count()!==0) throw new Error('Duplicate-duration breakdown unexpectedly created scenes');
             const validEdgeBreakdown=edgeBreakdown.replace('DURATION: 99 seconds','DURATION: exactly 15 seconds').replace('DURATION: 1 second','DURATION: exactly 15 seconds');
             await qa.evaluate(t=>navigator.clipboard.writeText(t),validEdgeBreakdown);
             await qa.locator('#pasteBreakdown').evaluate(el=>el.click());
