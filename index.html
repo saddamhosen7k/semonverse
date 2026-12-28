@@ -1076,12 +1076,12 @@ function storyBreakdownAudit(story,scenes){
   return{identity:tagged?tagged[1].toUpperCase()+'|'+tagged[2].toUpperCase():'',spoken};
  };
  const parseDialogueRecords=sectionText=>{
-  const records=[],lines=String(sectionText||'').split(/\\r?\\n/);
+  const records=[],lines=String(sectionText||'').split(/\r?\n/);
   let pendingSpeaker='';
   for(const sourceLine of lines){
    const raw=String(sourceLine||'').trim();
    if(!raw)continue;
-   const speakerOnly=raw.match(/^([^:|]{1,100}):\\s*$/);
+   const speakerOnly=raw.match(/^([^:|]{1,100}):\s*$/);
    if(speakerOnly){pendingSpeaker=speakerOnly[1].trim();continue}
    if(pendingSpeaker){
     const combined=parseDialogueRecord(pendingSpeaker+': '+raw);
