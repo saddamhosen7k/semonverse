@@ -445,7 +445,7 @@ if(!d){result.blocking.push('Dialogue is empty. Add the exact spoken dialogue, o
 if(isSilentDialogue(d))return result;
 const lines=d.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),spoken=[];
 const guestScope=expectedGuestScope();
-const pattern=new RegExp('^(CHAR-\\d{3}|GUEST-CHAR-'+guestScope+'-\\d{3})\s*[|/]\s*(VOICE-\\d{3}|GUEST-VOICE-'+guestScope+'-\\d{3})\s*[|/]\s*([^:]{1,80}):\s*(.+)$','i');
+const pattern=new RegExp('^(CHAR-\\d{3}|GUEST-CHAR-'+guestScope+'-\\d{3})\\s*[|/]\\s*(VOICE-\\d{3}|GUEST-VOICE-'+guestScope+'-\\d{3})\\s*[|/]\\s*([^:]{1,80}):\\s*(.+)$','i');
 for(let i=0;i<lines.length;i++){
  const m=lines[i].match(pattern);
  if(!m){if(/[\u0980-\u09FF]/.test(lines[i]))result.blocking.push('Dialogue line '+(i+1)+' must use the exact current-mode Character ID and Voice ID scope, followed by Character Name: Bengali dialogue.');continue}
