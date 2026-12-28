@@ -201,7 +201,7 @@ jobs:
               const h=window.__semonVerseTestHooks,parsed=h.parseBreakdown(e.breakdown||'');
               return {toast:document.querySelector('#toast')?.innerText||'',activeMode:d.activeMode,sceneCount:(e.scenes||[]).length,
                 story:e.story,breakdown:e.breakdown,trace:h.storyBreakdownAudit(e.story||'',parsed),
-                parsed:parsed.map(p=>({number:p.number,title:p.title,duration:p.duration,durationLineCount:p.durationLineCount,action:p.action,characterLog:p.characterLog,locationIds:p.locationIds,blocking:h.sceneReadiness(p).blocking}))};
+                parsed:parsed.map(p=>({number:p.number,title:p.title,duration:p.duration,durationLineCount:p.durationLineCount,action:p.action,dialogue:p.dialogue,characterLog:p.characterLog,locationIds:p.locationIds,blocking:h.sceneReadiness(p).blocking}))};
             });
             if(lockedBuildAudit.sceneCount!==1) throw new Error('Episode BUILD did not create the expected locked scene: '+JSON.stringify(lockedBuildAudit));
             await page.locator('#scenesTab').click();
