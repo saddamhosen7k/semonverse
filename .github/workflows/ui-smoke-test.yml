@@ -1078,6 +1078,35 @@ jobs:
             const viralImportAudit=await qa.evaluate(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2')||'{}');return {ids:(d.viralShorts||[]).map(x=>x.id),scenes:(d.viralShorts?.[0]?.scenes||[]).length,profileCounts:[d.viralShorts?.[0]?.characters?.length,d.viralShorts?.[0]?.voices?.length,d.viralShorts?.[0]?.locations?.length]}});
             if(new Set(viralImportAudit.ids).size!==2||viralImportAudit.profileCounts.some(n=>n!==9&&n!==11)) throw new Error('Viral backup migration failed to normalize duplicate IDs or profile arrays');
             console.log('PASS: VIRAL BACKUP NORMALIZATION — duplicate project IDs repaired and malformed nested scene/profile entries filtered');
+          // Regression: BUILD copies each CONTINUITY into the next START STATE (16 and 35 scenes, repeated BUILD).
+          const syncContext=await browser.newContext({permissions:['clipboard-read','clipboard-write']});
+          const sync=await syncContext.newPage();
+          sync.on('pageerror',e=>errors.push('SYNC: '+e.message));
+          await sync.goto('http://127.0.0.1:4173/index.html');
+          await sync.locator('#episodeSelect').selectOption('mode:episode');
+          const sentence='RAYAN walks along the approved village path.';
+          await sync.evaluate(t=>navigator.clipboard.writeText(t),'COMPLETE STORY: '+sentence);
+          await sync.locator('#pasteStory').click();
+          for(const total of [16,35]){
+            const text=Array.from({length:total},(_,i)=>['SCENE '+String(i+1).padStart(2,'0')+' — Walk','CHARACTER IDS: CHAR-001','LOCATION ID: LOC-001','DURATION: EXACTLY 15 SECONDS','SOURCE STORY BEATS: '+sentence,'CHARACTER LOG: CHAR-001 RAYAN','START STATE: unrelated text '+i,'ACTION: RAYAN walks.','PROPS: NONE.','EXPRESSIONS: Calm.','DIALOGUE: NONE','CAMERA: Wide shot.','CONTINUITY: RAYAN stops at marker '+(i+1)+'.'].join('\n')).join('\n');
+            await sync.locator('#storyTab').click();
+            if(await sync.locator('#clearBreakdown').isVisible()) await sync.locator('#clearBreakdown').click();
+            await sync.evaluate(t=>navigator.clipboard.writeText(t),text);
+            await sync.locator('#pasteBreakdown').evaluate(el=>el.click());
+            await sync.waitForFunction(t=>document.querySelector('#breakdownInput').value===t,text);
+            const read=()=>sync.evaluate(()=>{const d=JSON.parse(localStorage.getItem('animalverseStudio_premium_v2'));return d.episodes.find(e=>e.id===d.activeId).scenes});
+            for(let round=0;round<2;round++){
+              await sync.locator('#storyTab').click();
+              await sync.locator('#buildScenes').click();
+              const scenes=await read();
+              if(scenes.length!==total) throw new Error('Continuity sync BUILD failed: '+await sync.locator('#toast').innerText());
+              for(let i=1;i<total;i++) if(scenes[i].startState!==scenes[i-1].continuity) throw new Error('START STATE not synced at scene '+(i+1));
+              if(round===0){await sync.locator('#scenesTab').click();await sync.evaluate(t=>navigator.clipboard.writeText(t),'KEEP-ME');if(await sync.locator('#pasteImage').isVisible()) await sync.locator('#pasteImage').click();await sync.waitForFunction(()=>document.querySelector('#imagePrompt').value!=='')}
+              else if(!scenes.some(s=>s.imagePrompt==='KEEP-ME')) throw new Error('Repeated BUILD lost a saved image prompt');
+            }
+          }
+          await syncContext.close();
+          console.log('PASS: CONTINUITY AUTO SYNC — 16 and 35 scenes, repeated BUILD keeps saved prompts');
             await qa.close();
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
