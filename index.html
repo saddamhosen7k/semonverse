@@ -1007,7 +1007,7 @@ function extractCompleteStoryEvidence(story){
  const source=String(story||'').replace(/\r/g,'').trim(),lines=source.split('\n');
  const clean=line=>String(line||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').replace(/^\*\*(.*?)\*\*$/,'$1').replace(/^__(.*?)__$/,'$1').replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim().toLocaleUpperCase();
  let start=-1,end=lines.length,inlineStart='';
- for(let i=0;i<lines.length;i++){const m=clean(lines[i]).match(/^COMPLETE\s+STORY\s*:?\s*(.*)$/i);if(m){start=i+1;inlineStart=String(m[1]||'').trim();break;}}
+ for(let i=0;i<lines.length;i++){const m=clean(lines[i]).match(/^COMPLETE\s+STORY\s*:?\s*(.*)$/i);if(m){start=i+1;inlineStart=m[1]?lines[i].replace(/^.*?COMPLETE\s+STORY[\s*_]*:?[\s*_]*/i,'').trim():'';break;}}
  if(start<0)return{found:!!source,text:source};
  for(let i=start;i<lines.length;i++)if(/^(?:EXACT\s+DIALOGUE|BEAT\s+CHECK|STORY\s+COMPLETENESS\s+CHECK)\b/.test(clean(lines[i]))){end=i;break;}
  const body=[inlineStart,lines.slice(start,end).join('\n').trim()].filter(Boolean).join('\n').trim();
@@ -1060,7 +1060,7 @@ function continuitySequenceAudit(scenes){
  }
  return{ready:failures.length===0,error:failures.join(' | ')};
 }
-function buildBlocked(msg){const e=ep();copy(['TASK: Fix the scene breakdown below so it passes SemonVerse BUILD.','ERRORS TO FIX: '+msg,'RULES: Keep the same scene labels and format. Never change the story. SOURCE STORY BEATS must be exact continuous excerpts copied from the story. Each later START STATE must equal the previous CONTINUITY exactly. Each scene has one line: DURATION: EXACTLY 15 SECONDS.','Return ONLY the complete corrected breakdown in ONE fenced plain-text code block.','','STORY:',String(e?.story||''),'','CURRENT BREAKDOWN:',String(e?.breakdown||'')].join('\n'),msg+' — Fix command copied. Paste it into ChatGPT, then paste the result back and BUILD.')}
+function buildBlocked(msg){const e=ep();notify(msg);copy(['TASK: Fix the scene breakdown below so it passes SemonVerse BUILD.','ERRORS TO FIX: '+msg,'RULES: Keep the same scene labels and format. Never change the story. SOURCE STORY BEATS must be exact continuous excerpts copied from the story. Each later START STATE must equal the previous CONTINUITY exactly. Each scene has one line: DURATION: EXACTLY 15 SECONDS.','Return ONLY the complete corrected breakdown in ONE fenced plain-text code block.','','STORY:',String(e?.story||''),'','CURRENT BREAKDOWN:',String(e?.breakdown||'')].join('\n'),msg+' — Fix command copied. Paste it into ChatGPT, then paste the result back and BUILD.')}
 function buildScenes(){
 syncEpisode();let e=ep();if(!e)return notify('Create a new '+(state.activeMode==='viral'?'viral short':'episode')+' first.');
 if(!e.breakdown.trim())return notify('Paste the GENERATED scene breakdown here — not the Copy Breakdown command.');
