@@ -981,7 +981,7 @@ const source=String(story||'').replace(/\r/g,'').normalize('NFKC');
 const required=['STORY TITLE','AUTO SAVE ACTIVE','LOCAL SAVE','SELECTED RUNTIME','CAST','LOCATION','PROPS','COMPLETE STORY','EXACT DIALOGUE','BEAT CHECK','STORY COMPLETENESS CHECK'];
 const cleanHeading=value=>String(value||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').replace(/^\*\*(.*)\*\*$/,'$1').replace(/^__(.*)__$/,'$1').replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim();
 const lines=source.split('\n').map(cleanHeading);
-const pattern=label=>new RegExp('^'+label.split(' ').join('\s+')+'\s*:?(?:\s|$)','i');
+const pattern=label=>new RegExp('^'+label.split(' ').join('\\s+')+'\\s*:?(?:\\s|$)','i');
 const positions=required.map(label=>lines.findIndex(line=>pattern(label).test(line)));
 const missing=required.filter((label,i)=>positions[i]<0),sections={};
 for(const label of required){const count=lines.filter(line=>pattern(label).test(line)).length;if(count>1)missing.push(label+' (duplicate heading)')}
@@ -996,7 +996,7 @@ const ordered=positions.filter(x=>x>=0);
 if(ordered.some((p,i)=>i>0&&p<=ordered[i-1]))missing.push('required sections are out of order');
 const runtimeText=String(sections['SELECTED RUNTIME']||'').trim();
 const isRange=/^(?:EXACTLY\s*)?(?:30|45)\s*[–—-]\s*(?:30|45)\b/i.test(runtimeText);
-const runtimeMatch=!isRange&&runtimeText.match(/^(?:EXACTLY\s*)?(30|45)\s*(?:SECONDS?|SECS?)?(?:\s*[—–-]\s*(?!\d).*)?$/i);
+const runtimeMatch=!isRange&&runtimeText.match(/^(?:EXACTLY\s*)?(30|45)\s*(?:SECONDS?|SECS?)\b(?:\s*(?:[—–-]|:|\()\s*.*\)?)?$/i);
 const runtime=runtimeMatch?Number(runtimeMatch[1]):null;
 if(!runtime&&!missing.includes('SELECTED RUNTIME (section is empty)'))missing.push('SELECTED RUNTIME (must be exactly 30 or 45 seconds)');
 const complete=extractCompleteStoryEvidence(source);
@@ -1031,7 +1031,7 @@ function extractNamedStorySection(story,label){
  const lines=String(story||'').replace(/\r/g,'').split('\n');
  const clean=line=>String(line||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').replace(/^\*\*(.*?)\*\*$/,'$1').replace(/^__(.*?)__$/,'$1').replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim();
  const labels=['STORY TITLE','AUTO SAVE ACTIVE','LOCAL SAVE','SELECTED RUNTIME','CAST','LOCATION','PROPS','COMPLETE STORY','EXACT DIALOGUE','BEAT CHECK','STORY COMPLETENESS CHECK'];
- const pattern=x=>new RegExp('^'+x.split(' ').join('\s+')+'\s*:?(?:\s|$)','i');
+ const pattern=x=>new RegExp('^'+x.split(' ').join('\\s+')+'\\s*:?(?:\\s|$)','i');
  const at=lines.findIndex(line=>pattern(label).test(clean(line)));if(at<0)return'';
  const current=clean(lines[at]),colon=current.indexOf(':'),inline=colon>=0?current.slice(colon+1).trim():'';
  let end=lines.length;for(let i=at+1;i<lines.length;i++)if(labels.some(x=>pattern(x).test(clean(lines[i])))){end=i;break}
