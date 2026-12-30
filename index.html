@@ -977,7 +977,7 @@ for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
  let m;
 // Capture explicitly ID-tagged speaker lines even if generated formatting has drifted the active parser section.
 const dialogueLine=normalizeBreakdownDialogueLine(line);
-if(/^(?:CHAR-\\d{3}|GUEST-CHAR-[SE]\\d{2}-\\d{3})\\s*[|/]\\s*(?:VOICE-\\d{3}|GUEST-VOICE-[SE]\\d{2}-\\d{3})\\s*[|/]\\s*[^:]{1,80}:\\s*.+$/i.test(dialogueLine)){
+if(/^(?:CHAR-\d{3}|GUEST-CHAR-[SE]\d{2}-\d{3})\s*[|/]\s*(?:VOICE-\d{3}|GUEST-VOICE-[SE]\d{2}-\d{3})\s*[|/]\s*[^:]{1,80}:\s*.+$/i.test(dialogueLine)){
  add('dialogue',dialogueLine);section='dialogue';continue;
 }
 if(section==='duration'&&line){section='';const v=line.match(/^(?:EXACTLY\s*)?(\d+(?:\.\d+)?)(?:\s*(?:seconds?|secs?|s))?\.?$/i);if(v){cur.durationRaw=line;cur.duration=v[1];continue}}
