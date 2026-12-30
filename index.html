@@ -935,9 +935,11 @@ performanceSheet(s),
 'FINAL OUTPUT: Return ONLY the final ready-to-use integrated VIDEO + AUDIO prompt in plain text. Use concise section labels only when useful. No introduction, analysis, checklist, report, character-count statement, apology, summary, Markdown formatting inside the prompt, question or closing commentary. Put the whole prompt inside ONE fenced plain-text code block so it has a Copy button. No text before or after the block. The 5,000 limit counts only the text inside the block.'].join('\n')
 }function dialogueNameKey(value){return String(value||'').normalize('NFKC').toLocaleUpperCase().replace(/[^A-Z0-9\u0980-\u09FF]+/g,'').trim()}
 function resolveDialogueSpeaker(name,project=ep()){
- const key=dialogueNameKey(name),pool=[...(CORE_CHARACTERS||[]),...((project&&project.characters)||[])],seen=new Set();
- for(const c of pool){const id=String(c.id||'').toUpperCase();if(!id||seen.has(id))continue;seen.add(id);if(dialogueNameKey(c.name)===key||dialogueNameKey(c.canonicalName)===key||dialogueNameKey(c.publicName)===key)return c}
- return null;
+ const key=dialogueNameKey(name),pool=[...(CORE_CHARACTERS||[]),...((project&&project.characters)||[])],seen=new Set(),unique=[];
+ for(const c of pool){const id=String(c.id||'').toUpperCase();if(!id||seen.has(id))continue;seen.add(id);unique.push(c);if(dialogueNameKey(c.name)===key||dialogueNameKey(c.canonicalName)===key||dialogueNameKey(c.publicName)===key)return c}
+ // Accept a short first-name speaker label only when it identifies exactly one approved character.
+ const aliases=unique.filter(c=>dialogueNameKey(String(c.name||'').split(/\s+/)[0])===key);
+ return aliases.length===1?aliases[0]:null;
 }
 function normalizeBreakdownDialogueLine(line,project=ep()){
  const raw=String(line||'').trim().replace(/^\s*(?:[-*+]|\d+[.)])\s*/,'');
@@ -983,7 +985,7 @@ for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
  if(/^CHARACTER\s+LOG(?:\s*\([^)]*\))?$/i.test(line)){cur.characterLog='';section='characterLog';continue}
  if((m=line.match(/^(?:CHARACTER\s+LOG|VISIBLE\s+CHARACTERS?|ON[- ]SCREEN\s+CHARACTERS?)(?:\s*\([^)]*\))?\s*[:—–-]\s*(.*)$/i))){cur.characterLog=m[1].trim();section='characterLog';continue}
  if((m=line.match(/^(?:SCENE\s+)?ACTION(?:\s*(?:[—–-]|&)\s*[^:]*)?\s*:\s*(.*)$/i))){cur.action=m[1].trim();section='action';continue}
- if((m=line.match(/^(?:DIALOGUE(?:\s*\/\s*SPEAKER)?|SPEAKER)(?:\s*[—–-]\s*[^:]*)?\s*:\s*(.*)$/i))){cur.dialogue=m[1].trim();section='dialogue';continue}
+ if((m=line.match(/^(?:(?:EXACT\s+)?DIALOGUE(?:\s*\/\s*SPEAKER)?|SPEAKER)(?:\s*[—–-]\s*[^:]*)?\s*:\s*(.*)$/i))){cur.dialogue=m[1].trim();section='dialogue';continue}
  if((m=line.match(/^CAMERA\s*:\s*(.*)$/i))){cur.camera=m[1].trim();section='camera';continue}
  if((m=line.match(/^(?:START STATE|OPENING STATE|START FRAME)\s*:\s*(.*)$/i))){cur.startState=m[1].trim();section='startState';continue}
  if((m=line.match(/^(?:CONTINUITY|ENDING FRAME)\s*:\s*(.*)$/i))){cur.continuity=m[1].trim();section='continuity';continue}
@@ -1140,7 +1142,7 @@ function autoRegisterAssets(e,parsed){
  }
  return{added,filled};
 }
-function isBuildSceneHeading(lines,index){const clean=x=>String(x||'').replace(/\*\*|__|\x60/g,'').replace(/^\s*#{1,4}\s*/,'').replace(/[\u200b-\u200d\uFEFF]/g,'').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g,' ').trim();const line=clean(lines[index]);if(!/^SCENE\s+0?\d{1,2}\s*[—–-]\s*.+$/i.test(line))return false;let checked=0;for(let next=index+1;next<lines.length&&checked<10;next++){const candidate=clean(lines[next]);if(!candidate)continue;if(/^SCENE\s+\d+\b/i.test(candidate)||/^FINAL\s+TIMELINE/i.test(candidate))return false;if(/^DURATION\s*:/i.test(candidate))return true;if(/^(?:CHARACTER IDS?|CAST IDS?|VOICE IDS?|VOICE MAP|LOCATION(?:\s+ID|\s+IDS)?|SOURCE STORY BEATS?|CHARACTER LOG|START STATE|OPENING STATE|ACTION|PROPS?|EXPRESSIONS?|DIALOGUE|CAMERA|CONTINUITY)\s*:/i.test(candidate))return true;checked++;}return false;}
+function isBuildSceneHeading(lines,index){const clean=x=>String(x||'').replace(/\*\*|__|\x60/g,'').replace(/^\s*#{1,4}\s*/,'').replace(/[\u200b-\u200d\uFEFF]/g,'').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g,' ').trim();const line=clean(lines[index]);if(!/^SCENE\s+0?\d{1,2}\s*[—–-]\s*.+$/i.test(line))return false;let checked=0;for(let next=index+1;next<lines.length&&checked<10;next++){const candidate=clean(lines[next]);if(!candidate)continue;if(/^SCENE\s+\d+\b/i.test(candidate)||/^FINAL\s+TIMELINE/i.test(candidate))return false;if(/^DURATION\s*:/i.test(candidate))return true;if(/^(?:CHARACTER IDS?|CAST IDS?|VOICE IDS?|VOICE MAP|LOCATION(?:\s+ID|\s+IDS)?|SOURCE STORY BEATS?|CHARACTER LOG|START STATE|OPENING STATE|ACTION|PROPS?|EXPRESSIONS?|EXACT\s+DIALOGUE|DIALOGUE|CAMERA|CONTINUITY)\s*:/i.test(candidate))return true;checked++;}return false;}
 function malformedSceneHeadings(text){const bad=[],lines=unfence(text).split(/\r?\n/),clean=x=>String(x||'').replace(/\*\*|__|\x60/g,'').replace(/^\s*#{1,4}\s*/,'').replace(/[\u200b-\u200d\uFEFF]/g,'').trim();for(let i=0;i<lines.length;i++){const line=clean(lines[i]);if(/^FINAL\s+TIMELINE/i.test(line))break;if(/^SCENE\s+\d+\b/i.test(line)){let next=i+1;while(next<lines.length&&!clean(lines[next]))next++;if(next<lines.length&&/^DURATION\s*:/i.test(clean(lines[next]))&&!isBuildSceneHeading(lines,i))bad.push('"'+line.slice(0,80)+'"')}}return bad}
 function buildScenes(){
 syncEpisode();let e=ep();if(!e)return notify('Create a new '+(state.activeMode==='viral'?'viral short':'episode')+' first.');
