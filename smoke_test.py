@@ -88,11 +88,17 @@ with sync_playwright() as p:
                                 { sourceStoryBeats: excerpt, dialogue: "" }
                             ]);
                             const extracted = hooks.extractCompleteStoryEvidence(story).text;
+                            const sourcePack = hooks.storyTracePromptSource(story);
+                            const wrongStoryAudit = hooks.storyBreakdownAudit(story, [
+                                { sourceStoryBeats: "অন্য একটি সম্পূর্ণ আলাদা গল্পের ঘটনা এখানে ঘটেছে।", dialogue: "" }
+                            ]);
                             return {
                                 ready: audit.ready,
                                 error: audit.error,
                                 excerptFound: extracted.includes(excerpt),
-                                falseHeadingExcluded: !extracted.includes("COMPLETE STORY GENERATION")
+                                falseHeadingExcluded: !extracted.includes("COMPLETE STORY GENERATION"),
+                                sourceIsolated: sourcePack.text === excerpt && !sourcePack.text.includes("Regression Test"),
+                                wrongStoryRejected: !wrongStoryAudit.ready
                             };
                         }
                     """)
@@ -100,6 +106,16 @@ with sync_playwright() as p:
                         tag + " BUILD story trace ignores command headings",
                         trace["ready"] and trace["excerptFound"] and trace["falseHeadingExcluded"],
                         trace.get("error", ""),
+                    )
+                    check(
+                        tag + " breakdown source is isolated from metadata",
+                        trace["sourceIsolated"],
+                        "SOURCE STORY BEATS must receive only the extracted COMPLETE STORY narrative.",
+                    )
+                    check(
+                        tag + " wrong-story excerpts are rejected",
+                        trace["wrongStoryRejected"],
+                        "A scene excerpt from another story must never pass BUILD trace validation.",
                     )
                     page.select_option("#episodeSelect", "mode:" + mode)
 
