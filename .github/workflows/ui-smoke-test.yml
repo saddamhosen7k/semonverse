@@ -34,6 +34,8 @@ jobs:
             assert rule in s, f'Missing change-approval safeguard: {rule}'
           for rule in ['No on-screen text, captions, subtitles, logos or watermarks','CINEMATIC PHOTOREALISTIC HUMAN CHARACTERS ONLY','no vocals, singing or lyrics','PIKU addresses MIRA as “মা” or “আম্মু”','RAYAN is not PIKU’s father']:
             assert rule in s, f'Missing production quality guardrail: {rule}'
+          assert 'function storyTracePromptSource(story)' in s and 'END OF AUTHORITATIVE COMPLETE STORY' in s, 'Breakdown generator must isolate the current COMPLETE STORY narrative from metadata'
+          assert 'PREVIOUS EPISODE CONTINUITY REFERENCE — NOT A STORY SOURCE' in s and 'Never import previous plot events' in s, 'Previous episode memory must never become a source of new story beats'
           assert 'function dialogueTimingPlan(value)' in s and 'timing.estimatedEnd>12' in s and 'ESTIMATED PER-LINE DELIVERY WINDOWS' in s, 'Deterministic 12-second Bengali dialogue timing audit and prompt windows are missing'
           for rule in ['LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','flag it for human review','never auto-rewrite or silently truncate','LIP-SYNC & EDITS']:
             assert rule in s, f'Missing Bengali dialogue/timing production guardrail: {rule}'
@@ -230,8 +232,9 @@ jobs:
             await page.locator('#copyBreakdown').click();
             const episodeBreakdownCommandClip=await page.evaluate(()=>navigator.clipboard.readText());
             if(!episodeBreakdownCommandClip.trim()||!episodeBreakdownCommandClip.toUpperCase().includes('BREAKDOWN')) throw new Error('Episode COPY BREAKDOWN did not generate a breakdown command');
-            for(const required of ['CURRENT FULL STORY',lockedStory,'STORY FIDELITY','ADAPTIVE STORY-BASED RUNTIME VALIDATION','CHARACTER IDENTITY','LOCATION AND PROP IDENTITY LOCK','CHARACTER CONTINUITY','DIALOGUE INTEGRITY','REQUIRED SCENE FORMAT','CHARACTER LOG','PROPS:','EXPRESSIONS:','CAMERA','CONTINUITY']) if(!episodeBreakdownCommandClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing required content: '+required);
-            if(!episodeBreakdownCommandClip.includes('AUTOMATIC SERIES MEMORY & EPISODE HANDOFF CONTEXT')||episodeBreakdownCommandClip.includes('Require explicit confirmation of a new series')||!episodeBreakdownCommandClip.includes('Do not stop for Episode 1 confirmation')) throw new Error('Episode COPY BREAKDOWN contains an obsolete continuity approval gate or missing non-blocking handoff context.');
+            const lockedNarrative=(lockedStory.match(/COMPLETE STORY:([\s\S]*?)\nEXACT DIALOGUE:/i)||[])[1]?.trim()||'';
+            for(const required of ['AUTHORITATIVE COMPLETE STORY',lockedNarrative,'CURRENT STORY METADATA','STORY FIDELITY','ADAPTIVE STORY-BASED RUNTIME VALIDATION','CHARACTER IDENTITY','LOCATION AND PROP IDENTITY LOCK','CHARACTER CONTINUITY','DIALOGUE INTEGRITY','REQUIRED SCENE FORMAT','CHARACTER LOG','PROPS:','EXPRESSIONS:','CAMERA','CONTINUITY']) if(!episodeBreakdownCommandClip.includes(required)) throw new Error('Episode COPY BREAKDOWN missing required content: '+required);
+            if(!episodeBreakdownCommandClip.includes('AUTOMATIC SERIES MEMORY & EPISODE HANDOFF CONTEXT')||!episodeBreakdownCommandClip.includes('CURRENT COMPLETE STORY is the sole source')) throw new Error('Episode COPY BREAKDOWN must retain non-blocking handoff context while locking all story events to the current COMPLETE STORY.');
             if(episodeBreakdownCommandClip.includes('For a 3–5 minute episode, create 12–20 scenes, each exactly 15 seconds')) throw new Error('Episode COPY BREAKDOWN contains rigid runtime instruction');
             if(!episodeBreakdownCommandClip.includes('closing fence MUST be the absolute final content')) throw new Error('Episode COPY BREAKDOWN missing final code-block output rule');
             if(!episodeBreakdownCommandClip.includes('target 5,000 characters maximum')||!episodeBreakdownCommandClip.includes('absolute hard ceiling 5,000')) throw new Error('Episode COPY BREAKDOWN missing the shared prompt-length rule');
