@@ -66,6 +66,41 @@ with sync_playwright() as p:
                 try:
                     page.goto(URL, wait_until="load")
                     page.locator("#episodeSelect").wait_for(state="visible")
+
+                    # Regression test: command instructions may mention COMPLETE STORY
+                    # and EXACT DIALOGUE before the real story section. Only exact
+                    # section headings may delimit the approved narrative.
+                    trace = page.evaluate("""
+                        () => {
+                            const hooks = window.__semonVerseTestHooks;
+                            const excerpt = "রাতের পরিবেশ। গাবু দাদার পুরোনো আর্কাইভে ফকির মির্জা একটি বড় কাগজের বাক্স সাজিয়ে রেখেছে।";
+                            const story = [
+                                "SEMONVERSE MASTER COMMAND",
+                                "COMPLETE STORY GENERATION — REQUIRED BEFORE SCENE BREAKDOWN:",
+                                "EXACT DIALOGUE (keep every approved line unchanged)",
+                                "STORY TITLE: Regression Test",
+                                "COMPLETE STORY",
+                                excerpt,
+                                "EXACT DIALOGUE",
+                                "FOKIR MIRZA: শুভ নববর্ষ!"
+                            ].join(String.fromCharCode(10));
+                            const audit = hooks.storyBreakdownAudit(story, [
+                                { sourceStoryBeats: excerpt, dialogue: "" }
+                            ]);
+                            const extracted = hooks.extractCompleteStoryEvidence(story).text;
+                            return {
+                                ready: audit.ready,
+                                error: audit.error,
+                                excerptFound: extracted.includes(excerpt),
+                                falseHeadingExcluded: !extracted.includes("COMPLETE STORY GENERATION")
+                            };
+                        }
+                    """)
+                    check(
+                        tag + " BUILD story trace ignores command headings",
+                        trace["ready"] and trace["excerptFound"] and trace["falseHeadingExcluded"],
+                        trace.get("error", ""),
+                    )
                     page.select_option("#episodeSelect", "mode:" + mode)
 
                     # Selecting a mode creates its first project automatically.
