@@ -501,7 +501,7 @@ if(!String(s.continuity||'').trim())blocking.push('CONTINUITY is missing; specif
 }
 return{ready:blocking.length===0,warnings,blocking,counts:{characters:r.characters.length,voices:r.voices.length,locations:r.locations.length,guestCharacters:r.guestCharacterIds.length,guestVoices:r.guestVoiceIds.length}};
 }
-if(location.hostname==='127.0.0.1'||location.hostname==='localhost')window.__semonVerseTestHooks={bengaliDialogueAudit,dialogueTimingPlan,sceneReadiness,resolveSceneLocks,viralStoryReadiness,breakdownTimelineAudit,parseBreakdown,continuitySequenceAudit,storyBreakdownAudit,storyApprovalAudit};function flowCharacterRefs(scene){
+if(location.hostname==='127.0.0.1'||location.hostname==='localhost'||location.protocol==='file:')window.__semonVerseTestHooks={bengaliDialogueAudit,dialogueTimingPlan,sceneReadiness,resolveSceneLocks,viralStoryReadiness,breakdownTimelineAudit,parseBreakdown,continuitySequenceAudit,storyBreakdownAudit,storyApprovalAudit,extractCompleteStoryEvidence};function flowCharacterRefs(scene){
 const source=[scene?.characterLog,scene?.action,scene?.story,scene?.props,scene?.expressions,scene?.notes,scene?.dialogue,scene?.camera,scene?.continuity,scene?.title,...(Array.isArray(scene?.characterIds)?scene.characterIds:[])].filter(Boolean).join('\n').toLocaleUpperCase();
 const ids=new Set([...(Array.isArray(scene?.characterIds)?scene.characterIds:[]),...(source.match(/CHAR-\d{3}/g)||[])].map(x=>String(x).toUpperCase()));
 const normalized=' '+source.replace(/[^A-Z0-9]+/g,' ')+' ';
@@ -1028,9 +1028,24 @@ function extractCompleteStoryEvidence(story){
  const source=String(story||'').replace(/\r/g,'').trim(),lines=source.split('\n');
  const clean=line=>String(line||'').trim().replace(/^\s{0,3}#{1,6}\s*/,'').replace(/^\s*(?:\(?\d+\)?[.)]|[-*])\s*/,'').replace(/^\*\*(.*?)\*\*$/,'$1').replace(/^__(.*?)__$/,'$1').replace(/\*{1,2}/g,'').replace(/_{1,2}/g,'').trim().toLocaleUpperCase();
  let start=-1,end=lines.length,inlineStart='';
- for(let i=0;i<lines.length;i++){const m=clean(lines[i]).match(/^COMPLETE\s+STORY\s*:?\s*(.*)$/i);if(m){start=i+1;inlineStart=m[1]?lines[i].replace(/^.*?COMPLETE\s+STORY[\s*_]*:?[\s*_]*/i,'').trim():'';break;}}
+ for(let i=0;i<lines.length;i++){
+  const heading=clean(lines[i]);
+  // Match the actual COMPLETE STORY heading only. Do not mistake command text such as
+  // "COMPLETE STORY GENERATION" for the beginning of the user's approved narrative.
+  if(heading==='COMPLETE STORY'){start=i+1;break;}
+  if(/^COMPLETE STORY\s*:/.test(heading)){
+   start=i+1;
+   const colon=String(lines[i]).indexOf(':');
+   inlineStart=colon>=0?String(lines[i]).slice(colon+1).trim():'';
+   break;
+  }
+ }
  if(start<0)return{found:!!source,text:source};
- for(let i=start;i<lines.length;i++)if(/^(?:EXACT\s+DIALOGUE|BEAT\s+CHECK|STORY\s+COMPLETENESS\s+CHECK)\b/.test(clean(lines[i]))){end=i;break;}
+ for(let i=start;i<lines.length;i++){
+  const heading=clean(lines[i]);
+  // Stop only at actual section headings, not prose that merely mentions these labels.
+  if(/^(?:EXACT DIALOGUE|BEAT CHECK|STORY COMPLETENESS CHECK)(?:\s*:.*)?$/.test(heading)){end=i;break;}
+ }
  const body=[inlineStart,lines.slice(start,end).join('\n').trim()].filter(Boolean).join('\n').trim();
  return{found:!!body,text:body};
 }
