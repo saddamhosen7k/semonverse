@@ -950,7 +950,8 @@ const lines=String(txt||'').replace(/\r/g,'').split('\n'),out=[];
 let cur=null,section='',inTimeline=false;
 const add=(key,value)=>{if(!value||!cur)return;cur[key]=(cur[key]?cur[key]+'\n':'')+value};
 const finish=()=>{if(!cur)return;cur.story=(cur.action||'').trim();cur.dialogue=String(cur.dialogue||'').split(/\r?\n/).map(x=>normalizeBreakdownDialogueLine(x)).join('\n');for(const key of ['characterIds','voiceIds','locationIds','guestCharacterIds','guestVoiceIds'])cur[key]=[...new Set(cur[key]||[])];out.push(cur);cur=null;section=''};
-for(const raw of lines){
+for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
+ const raw=lines[lineIndex];
  const rawTrimmed=raw.trim();
  if(/^\x60{3}/.test(rawTrimmed))continue;
  const line=rawTrimmed.replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/,'').replace(/\*\*/g,'').replace(/__/g,'').replace(/`/g,'').replace(/[：﹕]/g,':').replace(/\u00a0/g,' ').trim();
@@ -959,7 +960,7 @@ for(const raw of lines){
  const heading=line.normalize('NFKC').replace(/[\u200b-\u200d\uFEFF]/g,'').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g,' ').replace(/^#{1,4}\s*/,'').trim();
  // Only a standalone, numbered production heading can start a scene.
  // Timeline rows, references to scenes, and prose containing "SCENE 01" are never headings.
- const h=heading.match(/^SCENE\s+0?(\d{1,2})\s*[—–-]\s*(.+?)\s*$/i);
+ const h=isBuildSceneHeading(lines,lineIndex)?heading.match(/^SCENE\\s+(\\d{2})\\s*—\\s*(.+?)\\s*$/i):null;
  if(h){finish();cur={number:Number(h[1]),title:h[2].trim(),story:'',action:'',startState:'',props:'',expressions:'',notes:'',dialogue:'',camera:'',continuity:'',characterLog:'',sourceStoryBeats:'',characterIds:[],voiceIds:[],locationIds:[],guestCharacterIds:[],guestVoiceIds:[],duration:'',durationLineCount:0,durationRaw:''};section='action';continue}
  if(!cur)continue;
  let m;
@@ -1110,7 +1111,7 @@ function autoRegisterAssets(e,parsed){
  }
  return{added,filled};
 }
-function malformedSceneHeadings(text){const bad=[];for(const raw of unfence(text).split(/\r?\n/)){const line=raw.replace(/\*\*|__|`/g,'').replace(/^\s*#{1,4}\s*/,'').trim();if(/^FINAL\s+TIMELINE/i.test(line))break;if(/^SCENE\s+\d+\s*(?:[:：|.].*)?$/i.test(line)&&!/\d:\d\d/.test(line))bad.push('"'+line.slice(0,60)+'"')}return bad}
+function isBuildSceneHeading(lines,index){const clean=x=>String(x||'').replace(/\\*\\*|__|`/g,'').replace(/^\\s*#{1,4}\\s*/,'').replace(/[\\u200b-\\u200d\\uFEFF]/g,'').replace(/[\\u00a0\\u2000-\\u200b\\u202f\\u205f\\u3000]/g,' ').trim();const line=clean(lines[index]);if(!/^SCENE\\s+\\d{2}\\s*—\\s*.+$/i.test(line))return false;let next=index+1;while(next<lines.length&&!clean(lines[next]))next++;return next<lines.length&&/^DURATION\\s*:\\s*EXACTLY\\s+15\\s+SECONDS\\s*$/i.test(clean(lines[next]));}\nfunction malformedSceneHeadings(text){const bad=[],lines=unfence(text).split(/\\r?\\n/),clean=x=>String(x||'').replace(/\\*\\*|__|`/g,'').replace(/^\\s*#{1,4}\\s*/,'').replace(/[\\u200b-\\u200d\\uFEFF]/g,'').trim();for(let i=0;i<lines.length;i++){const line=clean(lines[i]);if(/^FINAL\\s+TIMELINE/i.test(line))break;if(/^SCENE\\s+\\d+\\b/i.test(line)){let next=i+1;while(next<lines.length&&!clean(lines[next]))next++;if(next<lines.length&&/^DURATION\\s*:/i.test(clean(lines[next]))&&!isBuildSceneHeading(lines,i))bad.push('\\"'+line.slice(0,80)+'\\"')}}return bad}
 function buildScenes(){
 syncEpisode();let e=ep();if(!e)return notify('Create a new '+(state.activeMode==='viral'?'viral short':'episode')+' first.');
 if(!e.breakdown.trim())return notify('Paste the GENERATED scene breakdown here — not the Copy Breakdown command.');
