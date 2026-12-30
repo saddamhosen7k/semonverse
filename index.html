@@ -965,7 +965,7 @@ for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
  const raw=lines[lineIndex];
  const rawTrimmed=raw.trim();
  if(/^\x60{3}/.test(rawTrimmed))continue;
- const line=rawTrimmed.normalize('NFKC').replace(/[\u200B-\u200F\u2060\uFEFF]/g,'').replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000]/g,' ').replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/,'').replace(/\*\*/g,'').replace(/__/g,'').replace(/`/g,'').replace(/[：﹕]/g,':').trim();
+ const line=rawTrimmed.normalize('NFKC').replace(/EXACT[\u200B-\u200F\u2060\uFEFF]+DIALOGUE/gi,'EXACT DIALOGUE').replace(/[\u200B-\u200F\u2060\uFEFF]/g,'').replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000]/g,' ').replace(/^\s*(?:[-*+]\s+|\d+[.)]\s+)/,'').replace(/\*\*/g,'').replace(/__/g,'').replace(/`/g,'').replace(/[：﹕]/g,':').trim();
  if(/^FINAL\s+TIMELINE(?:\s*&\s*RUNTIME)?\s+VERIFICATION\b/i.test(line)){finish();inTimeline=true;continue}
  if(inTimeline)continue;
  const heading=line.normalize('NFKC').replace(/[\u200b-\u200d\uFEFF]/g,'').replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g,' ').replace(/^#{1,4}\s*/,'').trim();
