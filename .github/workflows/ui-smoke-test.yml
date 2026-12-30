@@ -209,11 +209,11 @@ jobs:
             await page.waitForFunction(()=>getComputedStyle(document.querySelector('#copyVideoCommand')).display!=='none' && document.querySelector('#copyVideoCommand').getClientRects().length>0);
             await page.evaluate(()=>document.querySelector('[id="copyVideoCommand"]')?.click());
             const lockedSceneCommand=await page.evaluate(()=>navigator.clipboard.readText());
-            for(const required of ['CHAR-001','RAYAN','PERMANENT OUTFIT','VOICE-001','LOC-001','Sunvale Valley — Main Village','9:16','15 SECONDS','সবাই কেমন আছো?','LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','ESTIMATED PER-LINE DELIVERY WINDOWS','LINE 1 — RAYAN','Finish by 12.0s','LIP-SYNC & EDITS']) {
+            for(const required of ['CHAR-001','RAYAN','REFERENCE OUTFIT (story wardrobe overrides)','APPROVED CHARACTER IDENTITY LOCK (OUTFIT FOLLOWS STORY)','VOICE-001','LOC-001','Sunvale Valley — Main Village','9:16','15 SECONDS','সবাই কেমন আছো?','LANGUAGE & PRONUNCIATION LOCK','STRICT 15-SECOND DIALOGUE TIMING','0.0–12.0 seconds total','final 3.0 seconds','ESTIMATED PER-LINE DELIVERY WINDOWS','LINE 1 — RAYAN','Finish by 12.0s','LIP-SYNC & EDITS']) {
               if(!lockedSceneCommand.includes(required)) throw new Error('Episode scene command lost permanent lock or scene field: '+required);
             }
             if(lockedSceneCommand.includes('No permanent core character was resolved')||lockedSceneCommand.includes('LOCATION ID NOT RESOLVED')) throw new Error('Episode scene command failed to resolve canonical identity or location locks');
-            console.log('PASS: EPISODE SCENE LOCK RESOLUTION — permanent Character, Voice, Location, aspect ratio, duration and exact dialogue are embedded in the copied command');
+            console.log('PASS: EPISODE SCENE LOCK RESOLUTION — permanent Character identity and Voice IDs, story-overridable outfit reference, Location, aspect ratio, duration and exact dialogue are embedded in the copied command');
             await page.locator('#storyTab').click();
             await page.waitForFunction(()=>document.querySelector('#storyView')?.classList.contains('active'));
             await page.locator('#copyStarter').click();
