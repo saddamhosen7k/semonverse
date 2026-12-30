@@ -975,7 +975,12 @@ for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
  if(h){finish();cur={number:Number(h[1]),title:h[2].trim(),story:'',action:'',startState:'',props:'',expressions:'',notes:'',dialogue:'',camera:'',continuity:'',characterLog:'',sourceStoryBeats:'',characterIds:[],voiceIds:[],locationIds:[],guestCharacterIds:[],guestVoiceIds:[],duration:'',durationLineCount:0,durationRaw:''};section='action';continue}
  if(!cur)continue;
  let m;
- if(section==='duration'&&line){section='';const v=line.match(/^(?:EXACTLY\s*)?(\d+(?:\.\d+)?)(?:\s*(?:seconds?|secs?|s))?\.?$/i);if(v){cur.durationRaw=line;cur.duration=v[1];continue}}
+// Capture explicitly ID-tagged speaker lines even if generated formatting has drifted the active parser section.
+const dialogueLine=normalizeBreakdownDialogueLine(line);
+if(/^(?:CHAR-\\d{3}|GUEST-CHAR-[SE]\\d{2}-\\d{3})\\s*[|/]\\s*(?:VOICE-\\d{3}|GUEST-VOICE-[SE]\\d{2}-\\d{3})\\s*[|/]\\s*[^:]{1,80}:\\s*.+$/i.test(dialogueLine)){
+ add('dialogue',dialogueLine);section='dialogue';continue;
+}
+if(section==='duration'&&line){section='';const v=line.match(/^(?:EXACTLY\s*)?(\d+(?:\.\d+)?)(?:\s*(?:seconds?|secs?|s))?\.?$/i);if(v){cur.durationRaw=line;cur.duration=v[1];continue}}
  if((m=line.match(/^TITLE\s*:\s*(.*)$/i))){if(m[1])cur.title=m[1].trim();continue}
  if((m=line.match(/^SOURCE STORY BEATS?\s*:\s*(.*)$/i))){cur.sourceStoryBeats=m[1].trim();section='sourceStoryBeats';continue}
  if(/^(?:PROJECT|EPISODE|SERIES|ASPECT RATIO|VISUAL STYLE|TOTAL SCENES|TOTAL RUNTIME|SCENE DURATION|VERIFICATION)\s*:/i.test(line))continue;
