@@ -1141,6 +1141,8 @@ function buildBlocked(msg){const e=ep(),storyPack=storyTracePromptSource(e?.stor
 function autoRegisterAssets(e,parsed){
  seedUniverse(e);let added=0,filled=0,previous=null;
  const same=(a,b)=>String(a||'').trim().toLocaleLowerCase()===String(b||'').trim().toLocaleLowerCase();
+ const guestScope=expectedGuestScope();
+ const guestDialoguePattern=new RegExp('^(GUEST-CHAR-'+guestScope+'-\\d{3})\\s*[|/]\\s*(GUEST-VOICE-'+guestScope+'-\\d{3})\\s*[|/]\\s*([^:]{1,80}):\\s*(.+)$','i');
  for(const p of parsed){
   if(!String(p.continuity||'').trim()&&String(p.action||'').trim()){p.continuity='End of this action: '+String(p.action).trim();filled++}
   if(!previous&&!String(p.startState||'').trim()&&String(p.action||'').trim()){p.startState='Opening frame, just before this action: '+String(p.action).trim();filled++}
@@ -1158,9 +1160,42 @@ function autoRegisterAssets(e,parsed){
    const guest=log.split(/[;,(:—–\n]/)[0].trim();
    if(guest&&guest.split(/\s+/).length<=4){
     e.guests=e.guests||[];let found=e.guests.find(g=>same(g.name,guest));
-    if(!found){found={id:'GUEST-CHAR-'+expectedGuestScope()+'-'+String(e.guests.length+1).padStart(3,'0'),name:guest};e.guests.push(found);added++}
+    if(!found){found={id:'GUEST-CHAR-'+guestScope+'-'+String(e.guests.length+1).padStart(3,'0'),name:guest};e.guests.push(found);added++}
     p.characterLog=found.id+' '+log;p.guestCharacterIds=[...(p.guestCharacterIds||[]),found.id];
    }
+  }
+  // A speaking guest is an explicit character/voice pair. Persist that pair in
+  // the same CHARACTER LOG entry before readiness validation, without changing
+  // or guessing an existing conflicting voice assignment.
+  const guestPairs=[];
+  for(const line of String(p.dialogue||'').split(/\r?\n/)){
+   const match=line.trim().match(guestDialoguePattern);
+   if(match)guestPairs.push({characterId:match[1].toUpperCase(),voiceId:match[2].toUpperCase(),name:match[3].trim()});
+  }
+  for(const pair of guestPairs){
+   p.guestCharacterIds=[...new Set([...(p.guestCharacterIds||[]),pair.characterId])];
+   p.guestVoiceIds=[...new Set([...(p.guestVoiceIds||[]),pair.voiceId])];
+   e.guests=e.guests||[];
+   let guest=e.guests.find(g=>String(g.id||'').toUpperCase()===pair.characterId);
+   if(!guest){guest={id:pair.characterId,name:pair.name,voiceId:pair.voiceId};e.guests.push(guest);added++}
+   else if(!guest.voiceId)guest.voiceId=pair.voiceId;
+   let current=String(p.characterLog||'').trim();
+   const upper=current.toUpperCase(),at=upper.indexOf(pair.characterId);
+   if(at<0){
+    p.characterLog=[current,pair.characterId+' | '+pair.voiceId+' | '+pair.name].filter(Boolean).join('\n');
+    filled++;
+    continue;
+   }
+   const next=upper.indexOf('GUEST-CHAR-',at+pair.characterId.length);
+   const end=next>=0?next:current.length;
+   let entry=current.slice(at,end),entryUpper=entry.toUpperCase();
+   if(!entryUpper.includes(pair.voiceId)&&!(/GUEST-VOICE-[SE]\d{2}-\d{3}/i.test(entry))){
+    entry=entry.replace(/\s*$/, ' | '+pair.voiceId);
+    entryUpper=entry.toUpperCase();
+   }
+   if(!entryUpper.includes(pair.name.toUpperCase()))entry=entry.replace(/\s*$/, ' | '+pair.name);
+   p.characterLog=current.slice(0,at)+entry+current.slice(end);
+   if(p.characterLog!==current)filled++;
   }
  }
  return{added,filled};
