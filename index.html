@@ -1071,10 +1071,22 @@ function extractCompleteStoryEvidence(story){
   }
  }
  if(start<0)return{found:!!source,text:source};
+ // A story may contain an EXACT DIALOGUE subsection between narrative passages.
+ // When an explicit COMPLETE STORY terminator exists, it is the authoritative boundary:
+ // do not truncate the narrative at an internal dialogue label.
+ let explicitEnd=-1;
  for(let i=start;i<lines.length;i++){
-  const heading=clean(lines[i]);
-  // Stop only at actual section headings, not prose that merely mentions these labels.
-  if(/^(?:EXACT DIALOGUE|BEAT CHECK|STORY COMPLETENESS CHECK)(?:\s*:.*)?$/.test(heading)){end=i;break;}
+  const marker=clean(lines[i]).replace(/[.!?]+$/,'').trim();
+  if(/^(?:END OF COMPLETE STORY|END COMPLETE STORY|END OF STORY)$/.test(marker)){explicitEnd=i;break;}
+ }
+ if(explicitEnd>=0){
+  end=explicitEnd;
+ }else{
+  // Backward-compatible fallback for older stories without an explicit end marker.
+  for(let i=start;i<lines.length;i++){
+   const heading=clean(lines[i]);
+   if(/^(?:EXACT DIALOGUE|BEAT CHECK|STORY COMPLETENESS CHECK)(?:\s*:.*)?$/.test(heading)){end=i;break;}
+  }
  }
  const body=[inlineStart,lines.slice(start,end).join('\n').trim()].filter(Boolean).join('\n').trim();
  return{found:!!body,text:body};
