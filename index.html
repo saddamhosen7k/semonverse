@@ -848,7 +848,9 @@ const conditionalPronunciationRules=[
 ['বাক্সের','বাক্সের: clearly articulate the ক্‌স sound (“বাক্‌সের”); never pronounce it as “বাকছের/বাকচের”. Keep the exact written spelling and dialogue unchanged.']
 ].filter(([word])=>dialogueText.includes(word)).map(([,rule])=>rule);
 const structuredSpeakerRows=dialogueText.split(/\r?\n/).map(x=>x.trim().match(/^((?:GUEST-)?CHAR-[\w-]+)\s*[|/]\s*((?:GUEST-)?VOICE-[\w-]+)\s*[|/]\s*([^:]{1,80}):\s*(.+)$/i)).filter(Boolean);
-const conditionalSpeakerOwnership=structuredSpeakerRows.length>1?'STRICT SPEAKER OWNERSHIP: Each complete dialogue line belongs only to the exact named character and assigned Voice ID. Keep each speaker’s voice track separate and continuous for that speaker’s full line; never split, transfer, swap, blend or overlap one speaker’s words with another voice. The visible speaker alone lip-syncs their complete assigned line; listeners remain silent. Change speaker only between complete lines.':'';
+const plainSpeakerNames=dialogueText.split(/\r?\n/).map(x=>x.trim().match(/^([^:|]{1,80}?)(?:\s*\((?:GUEST-)?VOICE-[\w-]+\))?\s*:\s*[\u0980-\u09FF]/i)).filter(Boolean).map(m=>m[1].trim().toLocaleUpperCase());
+const hasMultipleDialogueSpeakers=structuredSpeakerRows.length>1||new Set(plainSpeakerNames).size>1;
+const conditionalSpeakerOwnership=hasMultipleDialogueSpeakers?'STRICT SPEAKER OWNERSHIP: Each complete dialogue line belongs only to the exact named character and assigned Voice ID. Keep each speaker’s voice track separate and continuous for that speaker’s full line; never split, transfer, swap, blend or overlap one speaker’s words with another voice. The visible speaker alone lip-syncs their complete assigned line; listeners remain silent. Change speaker only between complete lines.':'';
 
 const unresolvedLocation=(s.locationId||s.location||'');
 const audioSettings=e.audioSettings||{};
