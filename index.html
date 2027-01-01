@@ -841,6 +841,15 @@ const voices=r.voices.map(x=>x.id+' | '+x.name+' | '+x.description).join('\n');
 const places=r.locations.map(x=>x.id+' | '+x.name+' | '+x.description).join('\n');
 const sceneSource=[s.characterLog,s.action,s.props,s.expressions,s.story,s.dialogue,s.camera,s.continuity].filter(Boolean).join('\n');
 const hasDialogue=!!String(s.dialogue||'').trim()&&!isSilentDialogue(s.dialogue);
+const dialogueText=String(s.dialogue||'');
+const conditionalPronunciationRules=[
+['নববর্ষ','নববর্ষ: pronounce naturally in Bangladesh Bengali as “নব-বর্ষ”; keep the exact written spelling and dialogue unchanged.'],
+['সম্পর্ক','সম্পর্ক: clearly pronounce the final র্-ক sequence; do not drop the final র্ sound. Keep the exact written spelling and dialogue unchanged.'],
+['বাক্সের','বাক্সের: clearly articulate the ক্‌স sound (“বাক্‌সের”); never pronounce it as “বাকছের/বাকচের”. Keep the exact written spelling and dialogue unchanged.']
+].filter(([word])=>dialogueText.includes(word)).map(([,rule])=>rule);
+const structuredSpeakerRows=dialogueText.split(/\r?\n/).map(x=>x.trim().match(/^((?:GUEST-)?CHAR-[\w-]+)\s*[|/]\s*((?:GUEST-)?VOICE-[\w-]+)\s*[|/]\s*([^:]{1,80}):\s*(.+)$/i)).filter(Boolean);
+const conditionalSpeakerOwnership=structuredSpeakerRows.length>1?'STRICT SPEAKER OWNERSHIP: Each complete dialogue line belongs only to the exact named character and assigned Voice ID. Keep each speaker’s voice track separate and continuous for that speaker’s full line; never split, transfer, swap, blend or overlap one speaker’s words with another voice. The visible speaker alone lip-syncs their complete assigned line; listeners remain silent. Change speaker only between complete lines.':'';
+
 const unresolvedLocation=(s.locationId||s.location||'');
 const audioSettings=e.audioSettings||{};
 return [
@@ -896,6 +905,8 @@ s.notes||'No additional scene notes. Follow the approved story and scene breakdo
 'EXACT DIALOGUE AND SPEAKER',
 'BANGLA-FIRST SPOKEN LANGUAGE LOCK: Spoken dialogue must be natural, fluent Bengali written in বাংলা লিপি, using a clear standard Bangladeshi Bengali accent and pronunciation. Preserve every approved Bengali line verbatim, assign it to the exact named speaker, and synchronize the visible mouth movement to those exact words. Never translate Bengali dialogue into English or Hindi, transliterate it into Latin letters, paraphrase it, add words, omit words or change its order. Use another spoken language only when the approved story explicitly requires and supplies it. Keep all production directions in concise English if useful; spoken dialogue remains Bengali-first.',
 s.dialogue||'SILENT SCENE. No speech, narration or invented dialogue.',
+...(conditionalPronunciationRules.length?['DIALOGUE-TRIGGERED PRONUNCIATION ONLY: '+conditionalPronunciationRules.join(' ')]:[]),
+...(conditionalSpeakerOwnership?[conditionalSpeakerOwnership]:[]),
 '',
 'SPEAKER VISIBILITY & LIP-SYNC LOCK',
 hasDialogue ? 'Whenever a named character speaks on camera, frame the actual speaker in a clear medium close-up or close-up at a frontal or gentle three-quarter angle. Keep the mouth, jaw and face unobstructed, evenly lit and visible throughout the exact spoken words. Avoid fast head turns, profile-only framing, wide shots, hands or props crossing the mouth, or camera movement that hides lip motion during dialogue. Only the assigned speaker moves their mouth; listening characters keep lips still and react naturally. For multiple speakers, hand the speaking turn to one character at a time; use a simple motivated cut or reaction shot only between lines. Never overlap dialogue. If the speaker is intentionally off-screen, label them OFF-SCREEN VOICE and do not animate another character’s mouth.' : 'SILENT SCENE: no speech or vocalization; keep every character’s mouth still and do not invent speaking gestures.',
